@@ -1,134 +1,134 @@
-# 远程操作器数据记录功能说明
+# Remote Manipulator Data Recording Guide
 
-## 功能概述
+## Overview
 
-远程操作器数据读取器现已支持完整的数据记录和分析功能，包括：
+The Remote Manipulator Data Reader now supports full data recording and analysis, including:
 
-- 实时数据记录到CSV文件
-- 自动生成关节位置和速度分析图表
-- 摇杆数据可视化
-- 详细的统计分析摘要
+- Real-time data logging to CSV files
+- Automatic generation of joint position and velocity analysis charts
+- Joystick data visualization
+- Detailed statistical analysis summary
 
-## 使用方法
+## Usage
 
-### 1. 数据记录模式（推荐）
+### 1. Data Recording Mode (Recommended)
 
 ```bash
 python tools/remote_manipulator_data_reader.py --record
 ```
 
-此模式专门用于数据记录，会：
-- 显示实时记录状态（时长、数据点数、采样率）
-- 按Ctrl+C结束后自动生成所有分析图表
-- 生成详细的统计摘要
+This mode is dedicated to data recording:
+- Displays real-time recording status (duration, data points, sample rate)
+- Automatically generates all analysis charts after pressing Ctrl+C
+- Generates a detailed statistical summary
 
-### 2. 控制台演示模式
+### 2. Console Demo Mode
 
 ```bash
 python tools/remote_manipulator_data_reader.py
 ```
 
-基本的控制台演示，同时启用数据记录功能。
+Basic console demo with data recording enabled.
 
-### 3. GUI演示模式
+### 3. GUI Demo Mode
 
 ```bash
 python tools/remote_manipulator_data_reader.py --gui
 ```
 
-图形界面演示，同时启用数据记录功能。
+Graphical interface demo with data recording enabled.
 
-### 4. 帮助信息
+### 4. Help Information
 
 ```bash
 python tools/remote_manipulator_data_reader.py --help
 ```
 
-## 生成的文件
+## Generated Files
 
-程序运行结束后，会在同目录下生成以下文件：
+After the program finishes, the following files are generated in the same directory:
 
-### 1. CSV数据文件
-- 文件名：`remote_manipulator_data_YYYYMMDD_HHMMSS.csv`
-- 包含所有原始数据：时间戳、摇杆数据、关节原始值、关节弧度值
+### 1. CSV Data File
+- Filename: `remote_manipulator_data_YYYYMMDD_HHMMSS.csv`
+- Contains all raw data: timestamps, joystick data, raw joint values, joint radian values
 
-### 2. 图表目录
-- 目录名：`charts_YYYYMMDD_HHMMSS/`
-- 包含以下PNG图表：
-  - `left_arm_joint_positions.png` - 左臂关节位置曲线
-  - `right_arm_joint_positions.png` - 右臂关节位置曲线
-  - `left_arm_joint_velocities.png` - 左臂关节速度曲线
-  - `right_arm_joint_velocities.png` - 右臂关节速度曲线
-  - `joystick_data.png` - 摇杆数据曲线
+### 2. Charts Directory
+- Directory name: `charts_YYYYMMDD_HHMMSS/`
+- Contains the following PNG charts:
+  - `left_arm_joint_positions.png` - Left arm joint position curves
+  - `right_arm_joint_positions.png` - Right arm joint position curves
+  - `left_arm_joint_velocities.png` - Left arm joint velocity curves
+  - `right_arm_joint_velocities.png` - Right arm joint velocity curves
+  - `joystick_data.png` - Joystick data curves
 
-### 3. 分析摘要文件
-- 文件名：`analysis_summary_YYYYMMDD_HHMMSS.txt`
-- 包含：
-  - 记录时长和数据点统计
-  - 每个关节的统计信息（均值、标准差、最值）
-  - 平均采样率
+### 3. Analysis Summary File
+- Filename: `analysis_summary_YYYYMMDD_HHMMSS.txt`
+- Contains:
+  - Recording duration and data point statistics
+  - Per-joint statistics (mean, standard deviation, min/max)
+  - Average sample rate
 
-## 图表说明
+## Charts Description
 
-### 关节位置图表
-- 显示8个关节的位置变化（弧度制）
-- 每个子图显示一个关节的时间序列
-- 包含均值和标准差统计信息
+### Joint Position Charts
+- Shows position changes for 8 joints (radians)
+- Each subplot shows one joint's time series
+- Includes mean and standard deviation statistics
 
-### 关节速度图表
-- 显示8个关节的速度变化（弧度/秒）
-- 通过位置数据的数值微分计算
-- 包含均值、标准差和最大速度统计信息
+### Joint Velocity Charts
+- Shows velocity changes for 8 joints (rad/s)
+- Calculated via numerical differentiation of position data
+- Includes mean, standard deviation, and maximum velocity statistics
 
-### 摇杆数据图表
-- 显示左右摇杆的X、Y轴数据
-- 实时反映操作者的控制输入
+### Joystick Data Charts
+- Shows X/Y axis data for left and right joysticks
+- Reflects the operator's control input in real time
 
-## 程序化使用
+## Programmatic Usage
 
 ```python
 from tools.remote_manipulator_data_reader import RemoteManipulatorReader
 
-# 创建读取器（启用数据记录）
+# Create reader (with data logging enabled)
 reader = RemoteManipulatorReader(
     port="/dev/tty.usbmodemCMSIS_DAP2", 
     baudrate=2000000, 
     enable_logging=True
 )
 
-# 启动数据读取
+# Start reading data
 reader.start()
 
-# 你的应用逻辑...
+# Your application logic...
 
-# 停止读取（自动生成图表）
+# Stop reading (charts are auto-generated)
 reader.stop()
 
-# 可选：保存分析摘要
+# Optional: save analysis summary
 reader.save_analysis_summary()
 
-# 获取记录的数据
+# Get logged data
 logged_data = reader.get_logged_data()
 ```
 
-## 依赖包
+## Dependencies
 
-确保安装以下Python包：
+Ensure the following Python packages are installed:
 
 ```bash
 pip install numpy matplotlib pyserial
 ```
 
-对于GUI功能，还需要：
+For GUI features, also install:
 
 ```bash
 pip install PyQt5
 ```
 
-## 注意事项
+## Notes
 
-1. 数据记录功能默认启用，如不需要可设置 `enable_logging=False`
-2. 图表生成需要matplotlib，请确保已安装
-3. 速度计算采用简单的数值微分，可能包含噪声
-4. 长时间记录会产生大量数据，注意磁盘空间
-5. 程序结束时的图表生成可能需要几秒钟时间 
+1. Data logging is enabled by default; set `enable_logging=False` if not needed
+2. Chart generation requires matplotlib; ensure it is installed
+3. Velocity is calculated using simple numerical differentiation, which may contain noise
+4. Long recordings may generate large amounts of data; monitor disk space
+5. Chart generation at the end of the program may take a few seconds

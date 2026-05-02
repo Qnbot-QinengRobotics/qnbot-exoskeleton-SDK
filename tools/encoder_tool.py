@@ -12,14 +12,14 @@ try:
     import serial  # pyserial
     import serial.tools.list_ports as list_ports
 except Exception as e:
-    print("[ERROR] 需要安装 pyserial: pip install pyserial", file=sys.stderr)
+    print("[ERROR] pyserial required: pip install pyserial", file=sys.stderr)
     raise
 
 
-# ANSI颜色代码（跨平台兼容）
+# ANSI color codes (cross-platform)
 class Color:
-    """ANSI颜色代码，支持Mac/Linux/Windows 10+"""
-    # 启用Windows颜色支持
+    """ANSI color codes, supports Mac/Linux/Windows 10+"""
+    # Enable Windows color support
     if sys.platform == "win32":
         try:
             import ctypes
@@ -28,12 +28,12 @@ class Color:
         except Exception:
             pass
     
-    # 基础颜色
+    # Base colors
     RESET = '\033[0m'
     BOLD = '\033[1m'
     DIM = '\033[2m'
     
-    # 前景色
+    # Foreground colors
     BLACK = '\033[30m'
     RED = '\033[31m'
     GREEN = '\033[32m'
@@ -43,7 +43,7 @@ class Color:
     CYAN = '\033[36m'
     WHITE = '\033[37m'
     
-    # 高亮前景色
+    # Bright foreground colors
     BRIGHT_RED = '\033[91m'
     BRIGHT_GREEN = '\033[92m'
     BRIGHT_YELLOW = '\033[93m'
@@ -53,7 +53,7 @@ class Color:
     
     @staticmethod
     def disable():
-        """禁用颜色（用于不支持ANSI的终端）"""
+        """Disable colors (for terminals that don't support ANSI)"""
         Color.RESET = ''
         Color.BOLD = ''
         Color.DIM = ''
@@ -72,13 +72,13 @@ class Color:
         Color.BRIGHT_MAGENTA = ''
         Color.BRIGHT_CYAN = ''
 
-# 检测终端是否支持颜色
+# Detect if terminal supports color
 if not sys.stdout.isatty() or os.getenv('NO_COLOR'):
     Color.disable()
 
 
 def colored(text: str, color: str = '', bold: bool = False) -> str:
-    """为文本添加颜色"""
+    """Add color to text"""
     if not color:
         return text
     prefix = f"{Color.BOLD if bold else ''}{color}"
@@ -86,22 +86,22 @@ def colored(text: str, color: str = '', bold: bool = False) -> str:
 
 
 def print_ok(msg: str):
-    """打印成功信息（绿色）"""
+    """Print success message (green)"""
     print(colored(msg, Color.BRIGHT_GREEN))
 
 
 def print_err(msg: str):
-    """打印错误信息（红色）"""
+    """Print error message (red)"""
     print(colored(msg, Color.BRIGHT_RED))
 
 
 def print_warn(msg: str):
-    """打印警告信息（黄色）"""
+    """Print warning message (yellow)"""
     print(colored(msg, Color.BRIGHT_YELLOW))
 
 
 def print_info(msg: str):
-    """打印提示信息（蓝色）"""
+    """Print info message (blue)"""
     print(colored(msg, Color.BRIGHT_CYAN))
 
 
@@ -109,27 +109,27 @@ FRAME_HEADER = 0x55
 FRAME_TAIL = 0xAA
 FRAME_MAX_SIZE = 16
 
-# 功能码
+# Function codes
 FUNC_READ_REQ = 0x01
 FUNC_READ_RESP = 0x01 | 0x04  # 0x05
 FUNC_WRITE_REQ = 0x02
 FUNC_WRITE_RESP = 0x02 | 0x04  # 0x06
 
-# 寄存器地址
-REG_ADDR_VERSION = 0x00  # 软件版本 (4B, BE)
-REG_ADDR_DEVICE_ID = 0x01  # 设备ID (1B, 低4位)
-REG_ADDR_ZERO_OFFSET = 0x02  # 零位偏移 (2B, BE)
-REG_ADDR_ZERO_SET_CURRENT = 0x03  # 将当前位置设为零位（写入触发，无负载）
-REG_ADDR_SERIAL_NUMBER = 0x04  # 序列号 (6B, BE, 只读, 12字符十六进制)
+# Register addresses
+REG_ADDR_VERSION = 0x00  # Software version (4B, BE)
+REG_ADDR_DEVICE_ID = 0x01  # Device ID (1B, low 4 bits)
+REG_ADDR_ZERO_OFFSET = 0x02  # Zero offset (2B, BE)
+REG_ADDR_ZERO_SET_CURRENT = 0x03  # Set current position as zero (write trigger, no payload)
+REG_ADDR_SERIAL_NUMBER = 0x04  # Serial number (6B, BE, read-only, 12-char hex)
 
-# 固件版本定义（格式：HW_MAJOR.HW_MINOR.FW_MAJOR.FW_MINOR）
-FIRMWARE_VERSION_LATEST = 0x02020103  # 硬件2.2 固件2.2.1.3
+# Firmware version definition (format: HW_MAJOR.HW_MINOR.FW_MAJOR.FW_MINOR)
+FIRMWARE_VERSION_LATEST = 0x02020103  # HW 2.2 FW 2.2.1.3
 
-# 广播地址
+# Broadcast address
 ADDR_BROADCAST = 0x00
 
 def op_prefix(addr: int) -> str:
-    """生成带颜色的操作前缀"""
+    """Generate a colored operation prefix"""
     if addr == ADDR_BROADCAST:
         return colored("[BROADCAST]", Color.BRIGHT_MAGENTA, bold=True)
     else:
@@ -137,10 +137,10 @@ def op_prefix(addr: int) -> str:
 
 
 def format_version(ver: int) -> str:
-    """将版本号格式化为 HW_x.y FW_a.b 形式。
+    """Format version number as HW_x.y FW_a.b.
     
-    版本号格式: [HW_MAJOR(1B)][HW_MINOR(1B)][FW_MAJOR(1B)][FW_MINOR(1B)]
-    例如: 0x02020103 = 硬件2.2 固件2.2.1.3
+    Version format: [HW_MAJOR(1B)][HW_MINOR(1B)][FW_MAJOR(1B)][FW_MINOR(1B)]
+    e.g. 0x02020103 = HW 2.2 FW 2.2.1.3
     """
     hw_major = (ver >> 24) & 0xFF
     hw_minor = (ver >> 16) & 0xFF
@@ -150,12 +150,12 @@ def format_version(ver: int) -> str:
 
 
 def format_serial_number(data: bytes) -> str:
-    """将序列号6字节数据格式化为12字符十六进制字符串。"""
+    """Format 6-byte serial number data as a 12-character hex string."""
     return "".join(f"{b:02X}" for b in data)
 
 
 def detect_default_port() -> Optional[str]:
-    """尝试自动检测USB转485串口设备。"""
+    """Attempt to auto-detect the USB-to-RS485 serial port device."""
     candidates = []
     for p in list_ports.comports():
         name = p.device
@@ -176,7 +176,7 @@ def pack_addr_func(addr: int, func: int) -> int:
 
 
 def build_frame(addr: int, func: int, data: bytes) -> bytes:
-    # 帧: header | addr_func | data... | xor | tail
+    # Frame: header | addr_func | data... | xor | tail
     addr_func = pack_addr_func(addr, func)
     xor_val = addr_func
     for b in data:
@@ -188,28 +188,28 @@ def build_frame(addr: int, func: int, data: bytes) -> bytes:
 
 
 def try_parse_frames(buf: bytearray) -> List[bytes]:
-    """从缓冲区中解析出尽可能多的完整帧，返回帧列表(原始字节)。"""
+    """Parse as many complete frames as possible from the buffer, returns a list of frames (raw bytes)."""
     frames = []
     i = 0
     while i + 4 <= len(buf):
-        # 寻找帧头
+        # Find frame header
         if buf[i] != FRAME_HEADER:
             i += 1
             continue
-        # 最短长度 4
-        # 寻找帧尾（不跨越FRAME_MAX_SIZE）
+        # Minimum length 4
+        # Find frame tail (not crossing FRAME_MAX_SIZE)
         end_limit = min(i + FRAME_MAX_SIZE, len(buf))
         tail_pos = -1
         for j in range(i + 4, end_limit + 1):
             if j <= len(buf) and j - i >= 4:
-                # 潜在尾部在 j-1
+                # Potential tail at j-1
                 if buf[j - 1] == FRAME_TAIL:
                     tail_pos = j - 1
                     break
         if tail_pos == -1:
-            break  # 等待更多数据
+            break  # Wait for more data
         frame = bytes(buf[i : tail_pos + 1])
-        # 校验XOR
+        # Verify XOR
         addr_func = frame[1]
         data = frame[2:-2]
         xor_calc = addr_func
@@ -218,11 +218,11 @@ def try_parse_frames(buf: bytearray) -> List[bytes]:
         xor_rx = frame[-2]
         if xor_calc == xor_rx:
             frames.append(frame)
-            # 移除已解析部分
+            # Remove parsed portion
             del buf[: tail_pos + 1]
             i = 0
         else:
-            # 异常，丢弃当前头，继续
+            # Mismatch, discard current header and continue
             i += 1
             del buf[:i]
             i = 0
@@ -230,7 +230,7 @@ def try_parse_frames(buf: bytearray) -> List[bytes]:
 
 
 def decode_frame(frame: bytes) -> Tuple[int, int, bytes]:
-    """返回 (addr, func, data)"""
+    """Returns (addr, func, data)"""
     if len(frame) < 4 or frame[0] != FRAME_HEADER or frame[-1] != FRAME_TAIL:
         raise ValueError("invalid frame")
     addr_func = frame[1]
@@ -261,7 +261,7 @@ def send_and_wait_frames(ser: serial.Serial, req: bytes, timeout: float = 0.1) -
 
 
 def read_angle(ser: serial.Serial, dev_id: int, timeout: float = 0.05) -> Optional[Tuple[int, int]]:
-    """读取角度，返回 (resp_id, angle)。若使用广播地址0，则返回第一个响应的设备ID与角度。"""
+    """Read angle, returns (resp_id, angle). If broadcast address 0 is used, returns the first responding device ID and angle."""
     req = build_frame(dev_id, FUNC_READ_REQ, b"")
     resps = send_and_wait_frames(ser, req, timeout)
     for (addr, func, data) in resps:
@@ -296,21 +296,21 @@ def write_register(ser: serial.Serial, addr: int, reg: int, payload: bytes, time
 
 def choose_port_interactively(default_baud: int) -> Tuple[Optional[str], int]:
     ports = list_all_ports()
-    print("可用串口：")
+    print("Available serial ports:")
     if not ports:
-        print("  (无)\n请插入设备或手动输入串口路径。")
+        print("  (none)\nPlease insert the device or enter the serial port path manually.")
     else:
         for idx, p in enumerate(ports):
             print(f"  [{idx}] {p}")
     while True:
-        s = input("选择编号或输入设备路径 (回车刷新列表，q退出)：").strip()
+        s = input("Select number or enter device path (Enter to refresh, q to quit):").strip()
         if s == "q":
             return None, default_baud
         if s == "":
             ports = list_all_ports()
-            print("\n可用串口(刷新)：")
+            print("\nAvailable serial ports (refreshed):")
             if not ports:
-                print("  (无)")
+                print("  (none)")
             else:
                 for idx, p in enumerate(ports):
                     print(f"  [{idx}] {p}")
@@ -320,27 +320,27 @@ def choose_port_interactively(default_baud: int) -> Tuple[Optional[str], int]:
             if 0 <= i < len(ports):
                 return ports[i], default_baud
             else:
-                print("无效编号")
+                print("Invalid number")
                 continue
-        # 视为路径
+        # Treat as path
         return s, default_baud
 
 
 def cmd_ui(args):
-    # 交互式持续运行模式
+    # Interactive continuous run mode
     baud = args.baud or 2000000
     port = args.port
     if not port:
         port, baud = choose_port_interactively(baud)
         if not port:
-            print("已退出")
+            print("Already exited")
             return 0
 
     def open_serial(p: str, b: int) -> Optional[serial.Serial]:
         try:
             return serial.Serial(port=p, baudrate=b, timeout=0)
         except Exception as e:
-            print(f"[ERR] 打开串口失败: {e}")
+            print(f"[ERR] Failed to open serial port: {e}")
             return None
 
     ser = open_serial(port, baud)
@@ -352,24 +352,22 @@ def cmd_ui(args):
     poll_interval = 0.05
     
     def print_menu():
-        """打印菜单。"""
-        title = colored("\n进入交互模式，快捷键：", Color.BRIGHT_BLUE, bold=True)
+        """Print menu."""
+        title = colored("\nInteractive mode. Shortcuts:", Color.BRIGHT_BLUE, bold=True)
         print(title)
-        print(f"  {colored('0)', Color.YELLOW)} 工厂模式（检查版本 -> 广播设ID -> 置零 -> 切换ID质检）")
-        print(f"  {colored('1)', Color.YELLOW)} 切换轮询角度 开/关")
-        print(f"  {colored('2)', Color.YELLOW)} 设置当前设备ID (定向)")
-        print(f"  {colored('3)', Color.YELLOW)} 设置零位 (定向)")
-        print(f"  {colored('4)', Color.YELLOW)} 广播设置设备ID")
-        print(f"  {colored('5)', Color.YELLOW)} 广播设置零位")
-        print(f"  {colored('6)', Color.YELLOW)} 读取寄存器 (选择版本/ID/零位/角度/序列号，支持广播或定向)")
-        print(f"  {colored('7)', Color.YELLOW)} 将当前位置设为零位 (定向)")
-        print(f"  {colored('8)', Color.YELLOW)} 将当前位置设为零位 (广播)")
-        print(f"  {colored('9)', Color.YELLOW)} 读取序列号 (定向/广播)")
-        print(f"  {colored('p)', Color.YELLOW)} 选择串口/波特率")
-        print(f"  {colored('i)', Color.YELLOW)} 修改当前设备ID (仅切换脚本目标，不写入设备)")
-        print(f"  {colored('q)', Color.RED)} 退出")
-    
-    print_menu()
+        print(f"  {colored('0)', Color.YELLOW)} Factory mode (check version -> broadcast set ID -> zero -> switch ID QC)")
+        print(f"  {colored('1)', Color.YELLOW)} Toggle angle polling on/off")
+        print(f"  {colored('2)', Color.YELLOW)} Set device ID (directed)")
+        print(f"  {colored('3)', Color.YELLOW)} Set zero (directed)")
+        print(f"  {colored('4)', Color.YELLOW)} Broadcast set device ID")
+        print(f"  {colored('5)', Color.YELLOW)} Broadcast set zero")
+        print(f"  {colored('6)', Color.YELLOW)} Read register (version/ID/zero/angle/serial, broadcast or directed)")
+        print(f"  {colored('7)', Color.YELLOW)} Set current position as zero (directed)")
+        print(f"  {colored('8)', Color.YELLOW)} Set current position as zero (broadcast)")
+        print(f"  {colored('9)', Color.YELLOW)} Read serial number (directed/broadcast)")
+        print(f"  {colored('p)', Color.YELLOW)} Select serial port/baud rate")
+        print(f"  {colored('i)', Color.YELLOW)} Change current device ID (script target only, does not write to device)")
+        print(f"  {colored('q)', Color.RED)} Quit")
 
     old_term = None
     quit_all = False
@@ -377,12 +375,12 @@ def cmd_ui(args):
     try:
         while True:
             if polling:
-                # 进入轮询时设置终端为cbreak，支持按键即时停止
+                # Set terminal to cbreak when entering polling, support instant key detection
                 if old_term is None:
                     try:
                         old_term = termios.tcgetattr(sys.stdin.fileno())
                         tty.setcbreak(sys.stdin.fileno())
-                        print("\n[轮询中] 按 1 停止轮询，按 q 退出工具。", flush=True)
+                        print("\n[Polling] Press 1 to stop polling, press q to quit tool.", flush=True)
                     except Exception:
                         old_term = None
 
@@ -390,12 +388,12 @@ def cmd_ui(args):
                 if result is not None:
                     rid, ang = result
                     label_id = rid if current_id == ADDR_BROADCAST else current_id
-                    print(f"[ID={label_id}] 角度={ang:5d}", end="\r", flush=True)
+                    print(f"[ID={label_id}] Angle={ang:5d}", end="\r", flush=True)
                 else:
                     label_id = '*' if current_id == ADDR_BROADCAST else current_id
-                    print(f"[ID={label_id}] 角度=---- ", end="\r", flush=True)
+                    print(f"[ID={label_id}] Angle=---- ", end="\r", flush=True)
 
-                # 检查键盘
+                # Check keyboard
                 try:
                     r, _, _ = select.select([sys.stdin], [], [], 0.02)
                     if r:
@@ -405,7 +403,7 @@ def cmd_ui(args):
                         elif ch.lower() == 'q':
                             quit_all = True
                             polling = False
-                    # 少量sleep防止占用CPU
+                    # Brief sleep to avoid CPU hogging
                     time.sleep(0.01)
                 except Exception:
                     time.sleep(poll_interval)
@@ -414,76 +412,76 @@ def cmd_ui(args):
                     polling = False
 
                 if not polling:
-                    # 恢复终端设置
+                    # Restore terminal settings
                     if old_term is not None:
                         try:
                             termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old_term)
                         except Exception:
                             pass
                         old_term = None
-                    print()  # 换行
+                    print()  # newline
                     if quit_all:
                         break
             else:
                 prefix = op_prefix(current_id)
-                cmd = input(f"\n{prefix} 选择操作(0/1/2/3/4/5/6/7/8/9/p/i/q)：").strip().lower()
+                cmd = input(f"\n{prefix} Choose operation (0/1/2/3/4/5/6/7/8/9/p/i/q):").strip().lower()
                 if cmd == "q":
                     break
                 elif cmd == "1":
                     polling = not polling
-                    print(f"轮询={'开启' if polling else '关闭'} (ID={current_id})")
+                    print(f"Polling={'ON' if polling else 'OFF'} (ID={current_id})")
                 elif cmd == "2":
                     try:
-                        nid = int(input("输入新设备ID(0~15)：").strip(), 0) & 0x0F
+                        nid = int(input("Enter new device ID (0~15):").strip(), 0) & 0x0F
                         acks = write_register(ser, current_id, REG_ADDR_DEVICE_ID, bytes([nid]))
                         if acks:
-                            print_ok(f"{op_prefix(current_id)} [OK] 设置设备ID={nid} 已确认")
+                            print_ok(f"{op_prefix(current_id)} [OK] Set device ID={nid} confirmed")
                             current_id = nid
                         else:
-                            print_err(f"{op_prefix(current_id)} [ERR] 无响应")
+                            print_err(f"{op_prefix(current_id)} [ERR] No response")
                     except Exception as e:
                         print_err(f"{op_prefix(current_id)} [ERR] {e}")
                 elif cmd == "3":
                     try:
-                        zv = int(input("输入零位(0~16383)：").strip(), 0) & 0x3FFF
+                        zv = int(input("Enter zero value (0~16383):").strip(), 0) & 0x3FFF
                         payload = bytes([(zv >> 8) & 0xFF, zv & 0xFF])
                         acks = write_register(ser, current_id, REG_ADDR_ZERO_OFFSET, payload)
                         if acks:
-                            print_ok(f"{op_prefix(current_id)} [OK] 设置零位成功")
+                            print_ok(f"{op_prefix(current_id)} [OK] Set zero success")
                         else:
-                            print_err(f"{op_prefix(current_id)} [ERR] 无响应")
+                            print_err(f"{op_prefix(current_id)} [ERR] No response")
                     except Exception as e:
                         print_err(f"{op_prefix(current_id)} [ERR] {e}")
                 elif cmd == "4":
                     try:
-                        nid = int(input("输入新设备ID(0~15)，广播写入：").strip(), 0) & 0x0F
+                        nid = int(input("Enter new device ID (0~15), broadcast write:").strip(), 0) & 0x0F
                         acks = write_register(ser, ADDR_BROADCAST, REG_ADDR_DEVICE_ID, bytes([nid]))
                         if acks:
                             ids = ", ".join(str(a) for a in sorted(set(acks)))
-                            print_ok(f"{op_prefix(ADDR_BROADCAST)} [OK] 响应设备: {ids}")
+                            print_ok(f"{op_prefix(ADDR_BROADCAST)} [OK] Responding devices: {ids}")
                         else:
-                            print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] 无响应")
+                            print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] No response")
                     except Exception as e:
                         print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] {e}")
                 elif cmd == "5":
                     try:
-                        zv = int(input("输入零位(0~16383)，广播写入：").strip(), 0) & 0x3FFF
+                        zv = int(input("Enter zero value (0~16383), broadcast write:").strip(), 0) & 0x3FFF
                         payload = bytes([(zv >> 8) & 0xFF, zv & 0xFF])
                         acks = write_register(ser, ADDR_BROADCAST, REG_ADDR_ZERO_OFFSET, payload)
                         if acks:
                             ids = ", ".join(str(a) for a in sorted(set(acks)))
-                            print_ok(f"{op_prefix(ADDR_BROADCAST)} [OK] 响应设备: {ids}")
+                            print_ok(f"{op_prefix(ADDR_BROADCAST)} [OK] Responding devices: {ids}")
                         else:
-                            print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] 无响应")
+                            print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] No response")
                     except Exception as e:
                         print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] {e}")
                 elif cmd == "6":
                     try:
-                        scope = input("读取范围：b=广播, d=定向：").strip().lower()
-                        regn = input("寄存器(version/id/zero/serial/angle)：").strip().lower()
+                        scope = input("Read scope: b=broadcast, d=directed:").strip().lower()
+                        regn = input("Register (version/id/zero/serial/angle):").strip().lower()
                         addr = ADDR_BROADCAST if scope == "b" else current_id
                         if regn not in ("version", "id", "zero", "serial", "angle"):
-                            print("无效寄存器")
+                            print("Invalid register")
                             continue
                         class A: pass
                         a = A()
@@ -496,27 +494,27 @@ def cmd_ui(args):
                     except Exception as e:
                         print(f"{op_prefix(current_id if scope != 'b' else ADDR_BROADCAST)} [ERR] {e}")
                 elif cmd in ("0", ""):
-                    # 工厂模式：输入目标ID(默认使用上次设置ID) -> 检查版本 -> 广播设ID -> 延时 -> 广播将当前位置设零 -> 延时 -> 切换目标ID轮询质检
+                    # Factory mode: enter target ID -> check version -> broadcast set ID -> delay -> broadcast set current position as zero -> delay -> switch target ID polling QC
                     try:
-                        hint = f"{last_factory_id}" if last_factory_id is not None else "无"
-                        tgt = input(f"输入目标设备ID(0~15)，上次ID={hint}，直接回车默认使用上次ID：").strip()
+                        hint = f"{last_factory_id}" if last_factory_id is not None else "(none)"
+                        tgt = input(f"Enter target device ID (0~15), last ID={hint}, Enter to use last:").strip()
                         if tgt == "":
                             if last_factory_id is None:
-                                print("未有上次ID，已取消")
+                                print("No previous ID, cancelled")
                                 continue
                             target_id = int(last_factory_id) & 0x0F
                         else:
                             target_id = int(tgt, 0) & 0x0F
                     except Exception as e:
-                        print(f"[ERR] 目标ID无效: {e}")
+                        print(f"[ERR] Invalid target ID: {e}")
                         continue
                     try:
-                        # 步骤0：检查固件版本
-                        print_info(f"{op_prefix(ADDR_BROADCAST)} [STEP] 广播检查固件版本")
+                        # Step 0: Check firmware version
+                        print_info(f"{op_prefix(ADDR_BROADCAST)} [STEP] Broadcast check firmware version")
                         ver_results = read_register(ser, ADDR_BROADCAST, REG_ADDR_VERSION, timeout=0.3)
                         if not ver_results:
-                            print_warn(f"{op_prefix(ADDR_BROADCAST)} [WARN] 未检测到设备响应")
-                            confirm = input("是否继续？(y/n): ").strip().lower()
+                            print_warn(f"{op_prefix(ADDR_BROADCAST)} [WARN] No device response detected")
+                            confirm = input("Continue? (y/n): ").strip().lower()
                             if confirm != 'y':
                                 continue
                         else:
@@ -527,30 +525,30 @@ def cmd_ui(args):
                                     ver_str = format_version(ver)
                                     latest_str = format_version(FIRMWARE_VERSION_LATEST)
                                     if ver < FIRMWARE_VERSION_LATEST:
-                                        print_warn(f"{op_prefix(ADDR_BROADCAST)} [WARN] 设备ID={raddr} 版本={ver_str} < 最新={latest_str}")
+                                        print_warn(f"{op_prefix(ADDR_BROADCAST)} [WARN] Device ID={raddr} version={ver_str} < latest={latest_str}")
                                         version_ok = False
                                     else:
-                                        print_ok(f"{op_prefix(ADDR_BROADCAST)} [OK] 设备ID={raddr} 版本={ver_str}")
+                                        print_ok(f"{op_prefix(ADDR_BROADCAST)} [OK] Device ID={raddr} version={ver_str}")
                             if not version_ok:
-                                confirm = input("检测到旧版本固件，是否继续？(y/n): ").strip().lower()
+                                confirm = input("Detected old firmware version, continue? (y/n): ").strip().lower()
                                 if confirm != 'y':
                                     continue
                         
-                        print_info(f"{op_prefix(ADDR_BROADCAST)} [STEP] 广播设置设备ID={target_id}")
+                        print_info(f"{op_prefix(ADDR_BROADCAST)} [STEP] Broadcast set device ID={target_id}")
                         acks = write_register(ser, ADDR_BROADCAST, REG_ADDR_DEVICE_ID, bytes([target_id]))
                         if not acks:
-                            print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] 无响应(广播设ID)")
+                            print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] No response (broadcast set ID)")
                             continue
                         time.sleep(0.2)
-                        print_info(f"{op_prefix(ADDR_BROADCAST)} [STEP] 广播将当前位置设为零位")
+                        print_info(f"{op_prefix(ADDR_BROADCAST)} [STEP] Broadcast set current position as zero")
                         acks2 = write_register(ser, ADDR_BROADCAST, REG_ADDR_ZERO_SET_CURRENT, b"")
                         if not acks2:
-                            print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] 无响应(广播设零)")
+                            print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] No response (broadcast set zero)")
                             continue
                         time.sleep(0.2)
                         current_id = target_id
                         last_factory_id = target_id
-                        print_info(f"{op_prefix(current_id)} [STEP] 切换到目标ID={current_id} 进行质检(2秒)")
+                        print_info(f"{op_prefix(current_id)} [STEP] Switch to target ID={current_id} for QC (2 seconds)")
                         t0 = time.time()
                         ok_cnt = 0
                         while time.time() - t0 < 2.0:
@@ -558,73 +556,73 @@ def cmd_ui(args):
                             if result is not None:
                                 _, ang = result
                                 ok_cnt += 1
-                                qc_text = f"[QC][ID={current_id}] 角度={ang:5d}"
+                                qc_text = f"[QC][ID={current_id}] Angle={ang:5d}"
                                 print(colored(qc_text, Color.CYAN), end="\r", flush=True)
                             else:
-                                qc_text = f"[QC][ID={current_id}] 角度=---- "
+                                qc_text = f"[QC][ID={current_id}] Angle=---- "
                                 print(colored(qc_text, Color.DIM), end="\r", flush=True)
                             time.sleep(0.05)
-                        print()  # 换行
+                        print()  # newline
                         if ok_cnt > 0:
-                            print_ok("[OK] 质检完成")
+                            print_ok("[OK] QC passed")
                         else:
-                            print_warn("[WARN] 质检期间未读到角度")
-                        print_menu()  # 重新显示菜单
+                            print_warn("[WARN] No angle data during QC")
+                        print_menu()  # redisplay menu
                     except Exception as e:
-                        print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] 自动化流程失败: {e}")
+                        print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] Auto flow failed: {e}")
                 elif cmd == "7":
-                    # 定向：将当前位置设为零位
+                    # Directed: set current position as zero
                     try:
                         acks = write_register(ser, current_id, REG_ADDR_ZERO_SET_CURRENT, b"")
                         if acks:
-                            print_ok(f"{op_prefix(current_id)} [OK] 将当前位置设为零位成功")
+                            print_ok(f"{op_prefix(current_id)} [OK] Set current position as zero success")
                         else:
-                            print_err(f"{op_prefix(current_id)} [ERR] 无响应")
+                            print_err(f"{op_prefix(current_id)} [ERR] No response")
                     except Exception as e:
                         print_err(f"{op_prefix(current_id)} [ERR] {e}")
                 elif cmd == "8":
-                    # 广播：将当前位置设为零位
+                    # Broadcast: set current position as zero
                     try:
                         acks = write_register(ser, ADDR_BROADCAST, REG_ADDR_ZERO_SET_CURRENT, b"")
                         if acks:
                             ids = ", ".join(str(a) for a in sorted(set(acks)))
-                            print_ok(f"{op_prefix(ADDR_BROADCAST)} [OK] 响应设备: {ids}")
+                            print_ok(f"{op_prefix(ADDR_BROADCAST)} [OK] Responding devices: {ids}")
                         else:
-                            print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] 无响应")
+                            print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] No response")
                     except Exception as e:
                         print_err(f"{op_prefix(ADDR_BROADCAST)} [ERR] {e}")
                 elif cmd == "p":
-                    # 重新选择串口/波特率
+                    # Re-select serial port/baud rate
                     try:
                         ser.close()
                     except Exception:
                         pass
                     port, baud = choose_port_interactively(baud)
                     if not port:
-                        print("保持原连接")
+                        print("Keeping original connection")
                         ser = open_serial(port, baud)
                     else:
                         ser = open_serial(port, baud)
                         if ser is None:
-                            print("[ERR] 连接失败，返回菜单")
+                            print("[ERR] Connection failed, return to menu")
                 elif cmd == "i":
                     try:
-                        nid = int(input(f"当前ID={current_id}，输入新目标ID(0~15)：").strip(), 0) & 0x0F
+                        nid = int(input(f"Current ID={current_id}, enter new target ID (0~15):").strip(), 0) & 0x0F
                         current_id = nid
-                        print_ok(f"[OK] 切换脚本目标ID={current_id}")
+                        print_ok(f"[OK] Switched script target ID={current_id}")
                         print_menu()
                     except Exception as e:
                         print_err(f"[ERR] {e}")
                 elif cmd == "9":
-                    # 读取序列号
+                    # Read serial number
                     try:
-                        scope = input("读取范围：b=广播, d=定向：").strip().lower()
+                        scope = input("Read scope: b=broadcast, d=directed:").strip().lower()
                         addr = ADDR_BROADCAST if scope == "b" else current_id
                         prefix = op_prefix(addr)
-                        print_info(f"{prefix} 读取序列号...")
+                        print_info(f"{prefix} Reading serial number...")
                         res = read_register(ser, addr, REG_ADDR_SERIAL_NUMBER, timeout=0.3)
                         if not res:
-                            print_err(f"{prefix} [ERR] 无响应")
+                            print_err(f"{prefix} [ERR] No response")
                         else:
                             for (raddr, data) in res:
                                 if len(data) >= 6:
@@ -632,13 +630,13 @@ def cmd_ui(args):
                                     sn_colored = colored(sn, Color.BRIGHT_YELLOW, bold=True)
                                     print(f"{prefix} [RESP] from id={raddr}: SN={sn_colored}")
                                 else:
-                                    print_warn(f"{prefix} [RESP] from id={raddr}: 数据不足 ({len(data)}字节)")
+                                    print_warn(f"{prefix} [RESP] from id={raddr}: insufficient data ({len(data)} bytes)")
                     except Exception as e:
                         print_err(f"{op_prefix(current_id if scope != 'b' else ADDR_BROADCAST)} [ERR] {e}")
                 else:
-                    print("未知操作")
+                    print("Unknown operation")
     finally:
-        # 恢复终端设置
+        # Restore terminal settings
         if old_term is not None:
             try:
                 termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old_term)
@@ -654,12 +652,12 @@ def cmd_ui(args):
 def cmd_poll(args):
     port = args.port or detect_default_port()
     if not port:
-        print("未找到串口，请使用 --port 指定，如 /dev/tty.usbserial-xxxx")
+        print("No serial port found, use --port to specify, e.g. /dev/tty.usbserial-xxxx")
         return 1
     dev_id = args.id & 0x0F
     baud = args.baud
     interval = max(0.01, args.interval)
-    print(f"[INFO] 打开串口 {port} @ {baud}，轮询设备ID={dev_id}")
+    print(f"[INFO] Opening {port} @ {baud}, polling device ID={dev_id}")
     with serial.Serial(port=port, baudrate=baud, timeout=0) as ser:
         try:
             while True:
@@ -667,21 +665,21 @@ def cmd_poll(args):
                 if result is not None:
                     rid, ang = result
                     if dev_id == ADDR_BROADCAST:
-                        print(f"{op_prefix(dev_id)} ID={rid} 角度: {ang:5d}", end="\r", flush=True)
+                        print(f"{op_prefix(dev_id)} ID={rid} Angle: {ang:5d}", end="\r", flush=True)
                     else:
-                        print(f"{op_prefix(dev_id)} 角度: {ang:5d}", end="\r", flush=True)
+                        print(f"{op_prefix(dev_id)} Angle: {ang:5d}", end="\r", flush=True)
                 else:
-                    print(f"{op_prefix(dev_id)} 角度: ---- ", end="\r", flush=True)
+                    print(f"{op_prefix(dev_id)} Angle: ---- ", end="\r", flush=True)
                 time.sleep(interval)
         except KeyboardInterrupt:
-            print("\n[INFO] 停止轮询")
+            print("\n[INFO] Stopped polling")
     return 0
 
 
 def cmd_read(args):
     port = args.port or detect_default_port()
     if not port:
-        print("未找到串口，请使用 --port 指定")
+        print("No serial port found, use --port to specify")
         return 1
     addr = ADDR_BROADCAST if args.broadcast else (args.id & 0x0F)
     reg_map = {
@@ -695,13 +693,13 @@ def cmd_read(args):
     baud = args.baud
     with serial.Serial(port=port, baudrate=baud, timeout=0) as ser:
         if reg is None:
-            # 读取角度
+            # Read angle
             if addr == ADDR_BROADCAST:
-                print(f"{op_prefix(addr)} [WARN] 广播读取角度会收到多个设备响应，建议指定 --id")
+                print(f"{op_prefix(addr)} [WARN] Broadcast read angle will receive responses from multiple devices, use --id to specify")
             req = build_frame(addr, FUNC_READ_REQ, b"")
             res = send_and_wait_frames(ser, req, timeout=0.2)
             if not res:
-                print(f"{op_prefix(addr)} [ERR] 无响应")
+                print(f"{op_prefix(addr)} [ERR] No response")
                 return 2
             for (raddr, func, data) in res:
                 if func == (FUNC_READ_RESP & 0x0F) and len(data) >= 2:
@@ -711,7 +709,7 @@ def cmd_read(args):
         else:
             res = read_register(ser, addr, reg, timeout=0.2)
             if not res:
-                print(f"{op_prefix(addr)} [ERR] 无响应")
+                print(f"{op_prefix(addr)} [ERR] No response")
                 return 2
             for (raddr, data) in res:
                 if reg == REG_ADDR_VERSION and len(data) >= 4:
@@ -734,7 +732,7 @@ def cmd_read(args):
 def cmd_write(args):
     port = args.port or detect_default_port()
     if not port:
-        print("未找到串口，请使用 --port 指定")
+        print("No serial port found, use --port to specify")
         return 1
     addr = ADDR_BROADCAST if args.broadcast else (args.id & 0x0F)
     baud = args.baud
@@ -746,66 +744,66 @@ def cmd_write(args):
     reg = reg_map[args.reg]
     if args.reg == "id":
         if args.value is None:
-            print("需要 --value <0~15> 设置设备ID")
+            print("Need --value <0~15> to set device ID")
             return 2
         value = int(args.value, 0) & 0x0F
         payload = bytes([value])
     elif args.reg == "zero":
         if args.value is None:
-            print("需要 --value <0~16383> 设置零位")
+            print("Need --value <0~16383> to set zero")
             return 2
         v = int(args.value, 0) & 0x3FFF
         payload = bytes([(v >> 8) & 0xFF, v & 0xFF])
     elif args.reg == "zero_here":
         payload = b""
     else:
-        print("仅支持写入: id / zero / zero_here")
+        print("Only supports writing: id / zero / zero_here")
         return 2
 
     with serial.Serial(port=port, baudrate=baud, timeout=0) as ser:
         acks = write_register(ser, addr, reg, payload, timeout=0.3)
         if not acks:
-            print(f"{op_prefix(addr)} [ERR] 未收到写入响应(可能设备未在线或总线冲突)")
+            print(f"{op_prefix(addr)} [ERR] No write response received (device may be offline or bus conflict)")
             return 3
         if addr == ADDR_BROADCAST:
             ids = ", ".join(str(a) for a in sorted(set(acks)))
-            print(f"{op_prefix(addr)} [OK] 广播写入已响应的设备: {ids}")
+            print(f"{op_prefix(addr)} [OK] Broadcast write responded devices: {ids}")
         else:
-            print(f"{op_prefix(addr)} [OK] 设备 {addr} 已确认写入")
+            print(f"{op_prefix(addr)} [OK] Device {addr} write confirmed")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Encoder RS485 通信工具 (usb2485)")
-    p.add_argument("--port", help="串口设备路径，如 /dev/tty.usbserial-xxxx")
-    p.add_argument("--baud", type=int, default=2000000, help="波特率，默认 2000000")
+    p = argparse.ArgumentParser(description="Encoder RS485 Communication Tool (usb2485)")
+    p.add_argument("--port", help="Serial port device path, e.g. /dev/tty.usbserial-xxxx")
+    p.add_argument("--baud", type=int, default=2000000, help="Baud rate, default 2000000")
 
     sub = p.add_subparsers(dest="cmd")
 
-    # 公共父解析器，允许在子命令后使用 --port/--baud
+    # Common parent parser, allows --port/--baud after subcommands
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--port", help="串口设备路径，如 /dev/tty.usbserial-xxxx")
-    common.add_argument("--baud", type=int, help="波特率(覆盖全局)")
+    common.add_argument("--port", help="Serial port device path, e.g. /dev/tty.usbserial-xxxx")
+    common.add_argument("--baud", type=int, help="Baud rate (overrides global)")
 
-    sp_poll = sub.add_parser("poll", parents=[common], help="根据设备ID持续读取角度")
-    sp_poll.add_argument("--id", type=int, required=True, help="设备ID(1~15)")
-    sp_poll.add_argument("--interval", type=float, default=0.05, help="读取间隔秒，默认0.05s")
+    sp_poll = sub.add_parser("poll", parents=[common], help="Continuously read angle by device ID")
+    sp_poll.add_argument("--id", type=int, required=True, help="Device ID (1~15)")
+    sp_poll.add_argument("--interval", type=float, default=0.05, help="Read interval in seconds, default 0.05s")
     sp_poll.set_defaults(func=cmd_poll)
 
-    sp_read = sub.add_parser("read", parents=[common], help="读取寄存器或角度")
-    sp_read.add_argument("--id", type=int, help="设备ID(1~15)，若不指定且 --broadcast 则为广播")
-    sp_read.add_argument("--broadcast", action="store_true", help="使用广播地址0读取")
-    sp_read.add_argument("--reg", choices=["version", "id", "zero", "serial", "angle"], required=True, help="寄存器或角度")
+    sp_read = sub.add_parser("read", parents=[common], help="Read register or angle")
+    sp_read.add_argument("--id", type=int, help="Device ID (1~15), uses broadcast if omitted")
+    sp_read.add_argument("--broadcast", action="store_true", help="Use broadcast address 0 to read")
+    sp_read.add_argument("--reg", choices=["version", "id", "zero", "serial", "angle"], required=True, help="Register or angle")
     sp_read.set_defaults(func=cmd_read)
 
-    sp_write = sub.add_parser("write", parents=[common], help="写寄存器（支持广播）")
-    sp_write.add_argument("--id", type=int, help="设备ID(1~15)，与 --broadcast 二选一")
-    sp_write.add_argument("--broadcast", action="store_true", help="使用广播写入")
-    sp_write.add_argument("--reg", choices=["id", "zero", "zero_here"], required=True, help="寄存器: id/zero/zero_here")
-    sp_write.add_argument("--value", help="写入值，id:0~15，zero:0~16383；zero_here不需要")
+    sp_write = sub.add_parser("write", parents=[common], help="Write register (supports broadcast)")
+    sp_write.add_argument("--id", type=int, help="Device ID (1~15), alternative to --broadcast")
+    sp_write.add_argument("--broadcast", action="store_true", help="Use broadcast write")
+    sp_write.add_argument("--reg", choices=["id", "zero", "zero_here"], required=True, help="Register: id/zero/zero_here")
+    sp_write.add_argument("--value", help="Write value, id:0~15, zero:0~16383; zero_here not needed")
     sp_write.set_defaults(func=cmd_write)
 
-    sp_ui = sub.add_parser("ui", parents=[common], help="交互式持续运行模式：选择串口并执行操作")
+    sp_ui = sub.add_parser("ui", parents=[common], help="Interactive mode: select port and run operations")
     sp_ui.set_defaults(func=cmd_ui)
 
     return p
@@ -823,7 +821,7 @@ def main(argv: List[str]) -> int:
     try:
         return args.func(args)
     except KeyboardInterrupt:
-        print("\n[INFO] 退出")
+        print("\n[INFO] Exiting")
         return 0
 
 

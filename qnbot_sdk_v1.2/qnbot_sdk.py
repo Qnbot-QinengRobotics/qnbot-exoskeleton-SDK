@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Qnbot Python SDK。
+Qnbot Python SDK.
 
-修订版本：V1.2
-修订日期：20260306
-作者：杭州启能机器人有限公司
+Revision: V1.2
+Date: 20260306
+Author: Hangzhou Qineng Robot Co., Ltd
 
-使用说明（简要）：
-- 安装依赖：pip install pyserial
-- 作为库使用：
+Quick start:
+- Install dependency: pip install pyserial
+- Use as a library:
   - from qnbot_sdk import QnbotClient
-  - with QnbotClient(port=\"/dev/tty.usbmodemXXXX\") as client: ...
+  - with QnbotClient(port="/dev/tty.usbmodemXXXX") as client: ...
 """
 
 from __future__ import annotations
@@ -25,13 +25,13 @@ import time
 
 try:
     import serial  # type: ignore
-except Exception:  # pragma: no cover - 仅做解析时可不安装依赖
+except Exception:  # pragma: no cover - not required for parsing only
     serial = None
 
-# 协议常量
+# Protocol constants
 # -----------------------------
 
-# legacy字节流：0xAA ... 0x55，XOR 校验
+# Legacy byte stream: 0xAA ... 0x55, XOR checksum
 LEGACY_SOF = 0xAA
 LEGACY_EOF = 0x55
 LEGACY_PAYLOAD_LEN_BASE = 48
@@ -42,21 +42,21 @@ LEGACY_PAYLOAD_LENGTHS = (
     LEGACY_PAYLOAD_LEN_TORSO_IMU_QUAT,
     LEGACY_PAYLOAD_LEN_TORSO_EXTRA_IMU_QUAT,
 )
-LEGACY_FRAME_LENGTHS = tuple(length + 3 for length in LEGACY_PAYLOAD_LENGTHS)  # 帧头 + 载荷 + 校验 + 帧尾
+LEGACY_FRAME_LENGTHS = tuple(length + 3 for length in LEGACY_PAYLOAD_LENGTHS)  # header + payload + checksum + tail
 
-# QnTP 协议
+# QnTP protocol
 QNTP_SOF = 0xA5
 QNTP_VERSION = 0x01
 QNTP_HEADER_SIZE = 8  # SOF + Version + MsgType + MsgClass + MsgId + Seq + Len(2)
 QNTP_CRC_SIZE = 2
 QNTP_MAX_PAYLOAD = 4096
 
-# QnTP 消息类型
+# QnTP message types
 QNTP_MSG_REQUEST = 0x01
 QNTP_MSG_RESPONSE = 0x02
 QNTP_MSG_NOTIFY = 0x03
 
-# MsgClass（功能域）
+# MsgClass (functional domain)
 MSGCLASS_SYSTEM = 0x01
 MSGCLASS_DEVICE_PROFILE = 0x02
 MSGCLASS_TELEMETRY = 0x10
@@ -94,14 +94,14 @@ MSGID_WIRELESS_SET_STREAM_CONFIG = 0x20
 MSGID_WIRELESS_SET_PUSH_FREQ = 0x21
 MSGID_WIRELESS_SET_PAIR_RESULT_INFO = 0x22
 
-# 通用状态码
+# Common status codes
 STATUS_OK = 0x00
 STATUS_BAD_PARAM = 0x01
 STATUS_BUSY = 0x02
 STATUS_NOT_READY = 0x03
 STATUS_UNSUPPORTED = 0x04
 
-# Wireless 常量
+# Wireless constants
 WIRELESS_DEVICE_NAME_LEN = 32
 WIRELESS_PAIR_RESULT_NONE = 0
 WIRELESS_PAIR_RESULT_RUNNING = 1
@@ -123,19 +123,19 @@ WIRELESS_ROLE_MASTER = 0
 WIRELESS_ROLE_SLAVE = 1
 WIRELESS_ROLE_DIRECT_PAIR = 2
 
-# 编码器单位换算
+# Encoder unit conversion
 ENCODER_TO_RADIAN_RATIO = 2.0 * 3.141592653589793 / 16384.0
 
 
 # -----------------------------
-# CRC16-CCITT（0x1021, 初值 0xFFFF）
+# CRC16-CCITT (0x1021, init 0xFFFF)
 # -----------------------------
 
 _CRC16_TABLE: List[int] = []
 
 def _init_crc16_table() -> None:
     """
-    初始化 CRC16 查找表（模块级只需调用一次）。
+    Initialize CRC16 lookup table (call once at module level).
     :return: None
     """
     poly = 0x1021
@@ -153,9 +153,9 @@ _init_crc16_table()
 
 def crc16_ccitt(data: bytes) -> int:
     """
-    计算 CRC16-CCITT 校验值。
-    :param data: 参与计算的字节序列
-    :return: CRC16 校验值（0-65535）
+    Compute CRC16-CCITT checksum.
+    :param data: byte sequence to compute
+    :return: CRC16 checksum (0-65535)
     """
     crc = 0xFFFF
     for b in data:
@@ -164,13 +164,13 @@ def crc16_ccitt(data: bytes) -> int:
 
 
 # -----------------------------
-# 数据结构
+# Data structures
 # -----------------------------
 
 @dataclass
 class TelemetrySnapshot:
     """
-    遥测快照数据（legacy）。
+    Telemetry snapshot data (legacy).
     """
     protocol: str  # "legacy"
     timestamp: float
@@ -192,7 +192,7 @@ class TelemetrySnapshot:
 @dataclass
 class QnTPFrame:
     """
-    QnTP 帧的解析结果。
+    Parsed QnTP frame.
     """
     version: int
     msg_type: int
@@ -206,7 +206,7 @@ class QnTPFrame:
 @dataclass
 class SystemVersionInfo:
     """
-    System.GetVersion 响应信息。
+    System.GetVersion response info.
     """
     status_code: int
     proto_major: int
@@ -226,16 +226,16 @@ class SystemVersionInfo:
 @dataclass
 class SystemCapabilities:
     """
-    System.GetCapabilities 响应信息。
+    System.GetCapabilities response info.
     """
     status_code: int
-    supported_class: bytes  # 32 字节位图
+    supported_class: bytes  # 32-byte bitmap
 
 
 @dataclass
 class SystemStatusInfo:
     """
-    System.Status 响应信息。
+    System.Status response info.
     """
     status_code: int
     battery_mv: int
@@ -248,7 +248,7 @@ class SystemStatusInfo:
 @dataclass
 class EncoderInfo:
     """
-    Encoder.GetInfo 响应信息。
+    Encoder.GetInfo response info.
     """
     status_code: int
     channel_index: int
@@ -261,7 +261,7 @@ class EncoderInfo:
 @dataclass
 class EncoderInfoEntry:
     """
-    编码器列表条目。
+    Encoder info list entry.
     """
     channel_index: int
     encoder_id: int
@@ -273,7 +273,7 @@ class EncoderInfoEntry:
 @dataclass
 class EncoderInfoList:
     """
-    Encoder.GetInfoList 响应信息。
+    Encoder.GetInfoList response info.
     """
     status_code: int
     entries: List[EncoderInfoEntry]
@@ -282,7 +282,7 @@ class EncoderInfoList:
 @dataclass
 class EncoderZeroValue:
     """
-    Encoder.GetZeroValue 响应信息。
+    Encoder.GetZeroValue response info.
     """
     status_code: int
     channel_index: int
@@ -292,7 +292,7 @@ class EncoderZeroValue:
 @dataclass
 class EncoderSetZeroHereResult:
     """
-    Encoder.SetZeroHere 响应信息。
+    Encoder.SetZeroHere response info.
     """
     status_code: int
     channel_index: int
@@ -303,7 +303,7 @@ class EncoderSetZeroHereResult:
 @dataclass
 class EncoderSetZeroValueResult:
     """
-    Encoder.SetZeroValue 响应信息。
+    Encoder.SetZeroValue response info.
     """
     status_code: int
     channel_index: int
@@ -312,7 +312,7 @@ class EncoderSetZeroValueResult:
 @dataclass
 class ImuInfo:
     """
-    Imu.GetInfo 响应信息。
+    Imu.GetInfo response info.
     """
     status_code: int
     imu_index: int
@@ -322,7 +322,7 @@ class ImuInfo:
 @dataclass
 class ImuInfoEntry:
     """
-    IMU 列表条目。
+    IMU info list entry.
     """
     imu_index: int
     version: int
@@ -331,7 +331,7 @@ class ImuInfoEntry:
 @dataclass
 class ImuInfoList:
     """
-    Imu.GetInfoList 响应信息。
+    Imu.GetInfoList response info.
     """
     status_code: int
     entries: List[ImuInfoEntry]
@@ -340,7 +340,7 @@ class ImuInfoList:
 @dataclass
 class ImuMagCalibrateResult:
     """
-    Imu.MagCalibrate 响应信息。
+    Imu.MagCalibrate response info.
     """
     status_code: int
     action_echo: int
@@ -352,7 +352,7 @@ class ImuMagCalibrateResult:
 @dataclass
 class ImuOutputEnableResult:
     """
-    Imu.SetOutputEnable / Imu.GetOutputEnable 响应信息。
+    Imu.SetOutputEnable / Imu.GetOutputEnable response info.
     """
     status_code: int
     enable: int
@@ -365,7 +365,7 @@ class ImuOutputEnableResult:
 @dataclass
 class WirelessStatusInfo:
     """
-    Wireless.GetStatusInfo 响应信息。
+    Wireless.GetStatusInfo response info.
     """
     status_code: int
     pairing_busy: int
@@ -382,7 +382,7 @@ class WirelessStatusInfo:
 @dataclass
 class WirelessCommandResult:
     """
-    Wireless 动作/设置类命令的通用响应。
+    Generic response for Wireless action/set commands.
     """
     status_code: int
 
@@ -390,7 +390,7 @@ class WirelessCommandResult:
 @dataclass
 class WirelessPairWaitResult:
     """
-    Wireless 配对等待结果。
+    Wireless pairing wait result.
     """
     accepted_status: int
     final_status: WirelessStatusInfo
@@ -398,20 +398,20 @@ class WirelessPairWaitResult:
 
 
 # -----------------------------
-# 解析工具
+# Parsing tools
 # -----------------------------
 
 
 def _parse_telemetry_payload(payload: bytes, protocol: str) -> TelemetrySnapshot:
     """
-    解析遥测载荷为 TelemetrySnapshot。
-    :param payload: 遥测载荷字节
-    :param protocol: 协议类型（\"legacy\"）
-    :return: 解析后的遥测快照
+    Parse telemetry payload into TelemetrySnapshot.
+    :param payload: telemetry payload bytes
+    :param protocol: protocol type ("legacy")
+    :return: parsed telemetry snapshot
     """
     length = len(payload)
     if length not in LEGACY_PAYLOAD_LENGTHS:
-        raise ValueError(f"不支持的载荷长度: {length}")
+        raise ValueError(f"unsupported payload length: {length}")
 
     snap = TelemetrySnapshot(protocol=protocol, timestamp=time.time())
 
@@ -432,7 +432,7 @@ def _parse_telemetry_payload(payload: bytes, protocol: str) -> TelemetrySnapshot
         snap.format_version = 1
         return snap
 
-    # 躯干 IMU（加速度、角速度、四元数）
+    # Torso IMU (acceleration, angular velocity, quaternion)
     snap.format_version = 2
     snap.torso_acc = list(struct.unpack_from('<3f', payload, offset))
     offset += 12
@@ -444,7 +444,7 @@ def _parse_telemetry_payload(payload: bytes, protocol: str) -> TelemetrySnapshot
     if length == LEGACY_PAYLOAD_LEN_TORSO_IMU_QUAT:
         return snap
 
-    # 额外 IMU
+    # Extra IMU
     snap.format_version = 3
     snap.extra_acc = list(struct.unpack_from('<3f', payload, offset))
     offset += 12
@@ -455,12 +455,12 @@ def _parse_telemetry_payload(payload: bytes, protocol: str) -> TelemetrySnapshot
 
 
 # -----------------------------
-# 字节流解析器（legacy + QnTP）
+# Byte stream parser (legacy + QnTP)
 # -----------------------------
 
 
 class QnbotStreamParser:
-    """解析混合字节流，可能同时包含legacy协议帧与 QnTP 帧。"""
+    """Parse mixed byte stream that may contain both legacy and QnTP frames."""
 
     def __init__(
         self,
@@ -468,18 +468,18 @@ class QnbotStreamParser:
         protocol_mode: str = "auto",
     ):
         """
-        初始化解析器。
-        :param max_qntp_payload: 允许的 QnTP 最大载荷长度
-        :param protocol_mode: 解析模式("auto"|"legacy"|"qntp")
+        Initialize parser.
+        :param max_qntp_payload: max allowed QnTP payload length
+        :param protocol_mode: parsing mode ("auto"|"legacy"|"qntp")
         """
         self.buffer = bytearray()
         self.max_qntp_payload = max_qntp_payload
         self.protocol_mode = protocol_mode
         if self.protocol_mode == "legacy":
-            # legacy 模式下仍允许解析 QnTP 响应帧，避免请求超时
+            # Still allow parsing QnTP response frames in legacy mode to avoid request timeout
             self.protocol_mode = "auto"
         if self.protocol_mode not in ("auto", "qntp"):
-            raise ValueError("protocol_mode 仅支持: auto | legacy | qntp")
+            raise ValueError("protocol_mode only supports: auto | legacy | qntp")
         self.legacy_frame_lengths = sorted(LEGACY_FRAME_LENGTHS, reverse=True)
         self._legacy_preferred_len: Optional[int] = None
         self._legacy_preferred_failures = 0
@@ -501,9 +501,9 @@ class QnbotStreamParser:
 
     def feed(self, data: bytes) -> List[Union[TelemetrySnapshot, QnTPFrame]]:
         """
-        输入字节流并解析为帧。
-        :param data: 原始字节流
-        :return: 已解析的帧列表（遥测或 QnTP 帧）
+        Feed byte stream and parse into frames.
+        :param data: raw byte stream
+        :return: list of parsed frames (telemetry or QnTP)
         """
         if data:
             self._stats["bytes_in"] += len(data)
@@ -518,18 +518,18 @@ class QnbotStreamParser:
 
     def get_stats(self) -> Dict[str, int]:
         """
-        获取解析统计信息。
-        :return: 统计字典
+        Get parser statistics.
+        :return: stats dictionary
         """
         return dict(self._stats)
 
     def _try_parse_one(self) -> Optional[Union[TelemetrySnapshot, QnTPFrame]]:
         """
-        尝试从缓冲区解析一个帧。
-        :return: 解析出的帧，或 None（数据不足）
+        Try to parse one frame from the buffer.
+        :return: parsed frame, or None (insufficient data)
         """
         def _try_qntp_at(index: int) -> Tuple[str, Optional[QnTPFrame], int]:
-            """返回 (状态, 帧, 总长度)。状态: valid/invalid/need_more"""
+            """Return (status, frame, total_len). Status: valid/invalid/need_more"""
             if len(self.buffer) < index + QNTP_HEADER_SIZE:
                 return "need_more", None, 0
             version = self.buffer[index + 1]
@@ -566,7 +566,7 @@ class QnbotStreamParser:
             return "valid", frame, total_len
 
         def _try_legacy_at(index: int) -> Tuple[str, Optional[TelemetrySnapshot], int]:
-            """返回 (状态, 帧, 总长度)。状态: valid/invalid/need_more"""
+            """Return (status, frame, total_len). Status: valid/invalid/need_more"""
             min_len = min(self.legacy_frame_lengths)
             if len(self.buffer) < index + min_len:
                 return "need_more", None, 0
@@ -707,7 +707,7 @@ class QnbotStreamParser:
 
 
 # -----------------------------
-# QnTP 组帧与解码
+# QnTP framing and decoding
 # -----------------------------
 
 
@@ -720,14 +720,14 @@ def build_qntp_frame(
     version: int = QNTP_VERSION,
 ) -> bytes:
     """
-    组装 QnTP 帧。
-    :param msg_type: 消息类型（Request/Response/Notify）
-    :param msg_class: 功能域
-    :param msg_id: 消息 ID
-    :param seq: 序号
-    :param payload: 负载
-    :param version: 协议版本
-    :return: 完整帧字节
+    Build a QnTP frame.
+    :param msg_type: message type (Request/Response/Notify)
+    :param msg_class: functional domain
+    :param msg_id: message ID
+    :param seq: sequence number
+    :param payload: payload
+    :param version: protocol version
+    :return: complete frame bytes
     """
     length = len(payload)
     header = bytes([
@@ -744,9 +744,9 @@ def build_qntp_frame(
 
 def _decode_c_string(raw: bytes) -> str:
     """
-    解析以 NUL 结尾的定长 ASCII 字符串字段。
-    :param raw: 原始字节
-    :return: 解码后的字符串
+    Decode a NUL-terminated fixed-length ASCII string field.
+    :param raw: raw bytes
+    :return: decoded string
     """
     zero_pos = raw.find(b"\x00")
     if zero_pos >= 0:
@@ -756,10 +756,10 @@ def _decode_c_string(raw: bytes) -> str:
 
 def _encode_fixed_ascii_string(value: Union[str, bytes], field_len: int) -> bytes:
     """
-    将字符串编码为定长 ASCII 字段，超长截断，不足补零。
-    :param value: 字符串或字节串
-    :param field_len: 字段长度
-    :return: 定长字节串
+    Encode string into a fixed-length ASCII field, truncating if too long, padding with nulls if too short.
+    :param value: string or bytes
+    :param field_len: field length
+    :return: fixed-length byte string
     """
     if isinstance(value, bytes):
         raw = value
@@ -770,12 +770,12 @@ def _encode_fixed_ascii_string(value: Union[str, bytes], field_len: int) -> byte
 
 def decode_system_version(payload: bytes) -> SystemVersionInfo:
     """
-    解析 System.GetVersion 响应。
-    :param payload: 响应载荷
-    :return: 系统版本信息
+    Parse System.GetVersion response.
+    :param payload: response payload
+    :return: system version info
     """
     if len(payload) < 9:
-        raise ValueError("System.GetVersion 响应长度不足")
+        raise ValueError("System.GetVersion response too short")
     status, proto_major, proto_minor, device_type, platform, revision, feature, build = struct.unpack_from(
         '<BBBHBBBB', payload, 0
     )
@@ -816,12 +816,12 @@ def decode_system_version(payload: bytes) -> SystemVersionInfo:
 
 def decode_system_caps(payload: bytes) -> SystemCapabilities:
     """
-    解析 System.GetCapabilities 响应。
-    :param payload: 响应载荷
-    :return: 系统能力信息
+    Parse System.GetCapabilities response.
+    :param payload: response payload
+    :return: system capabilities info
     """
     if len(payload) < 41:
-        raise ValueError("System.GetCapabilities 响应长度不足")
+        raise ValueError("System.GetCapabilities response too short")
     status = payload[0]
     supported = payload[1:33]
     return SystemCapabilities(status_code=status, supported_class=supported)
@@ -829,9 +829,9 @@ def decode_system_caps(payload: bytes) -> SystemCapabilities:
 
 def decode_system_status(payload: bytes) -> SystemStatusInfo:
     """
-    解析 System.Status 响应。
-    :param payload: 响应载荷
-    :return: 系统状态信息
+    Parse System.Status response.
+    :param payload: response payload
+    :return: system status info
     """
     fixed_len = 49
     if len(payload) < fixed_len:
@@ -844,7 +844,7 @@ def decode_system_status(payload: bytes) -> SystemStatusInfo:
                 serial=b"",
                 device_name="",
             )
-        raise ValueError("System.Status 响应长度不足")
+        raise ValueError("System.Status response too short")
 
     status = payload[0]
     battery_mv = struct.unpack_from('<H', payload, 1)[0]
@@ -864,9 +864,9 @@ def decode_system_status(payload: bytes) -> SystemStatusInfo:
 
 def decode_encoder_info(payload: bytes) -> EncoderInfo:
     """
-    解析 Encoder.GetInfo 响应。
-    :param payload: 响应载荷
-    :return: 编码器信息
+    Parse Encoder.GetInfo response.
+    :param payload: response payload
+    :return: encoder info
     """
     if len(payload) < 20:
         if len(payload) >= 1 and payload[0] != 0x00:
@@ -878,7 +878,7 @@ def decode_encoder_info(payload: bytes) -> EncoderInfo:
                 fw_version=0,
                 serial=b"",
             )
-        raise ValueError("Encoder.GetInfo 响应长度不足")
+        raise ValueError("Encoder.GetInfo response too short")
     status = payload[0]
     channel_index = payload[1]
     encoder_id = payload[2]
@@ -897,14 +897,14 @@ def decode_encoder_info(payload: bytes) -> EncoderInfo:
 
 def decode_encoder_info_list(payload: bytes) -> EncoderInfoList:
     """
-    解析 Encoder.GetInfoList 响应。
-    :param payload: 响应载荷
-    :return: 编码器列表
+    Parse Encoder.GetInfoList response.
+    :param payload: response payload
+    :return: encoder info list
     """
     if len(payload) < 4:
         if len(payload) >= 1 and payload[0] != 0x00:
             return EncoderInfoList(status_code=payload[0], entries=[])
-        raise ValueError("Encoder.GetInfoList 响应长度不足")
+        raise ValueError("Encoder.GetInfoList response too short")
     status = payload[0]
     count = payload[1]
     entries: List[EncoderInfoEntry] = []
@@ -930,14 +930,14 @@ def decode_encoder_info_list(payload: bytes) -> EncoderInfoList:
 
 def decode_encoder_zero_value(payload: bytes) -> EncoderZeroValue:
     """
-    解析 Encoder.GetZeroValue 响应。
-    :param payload: 响应载荷
-    :return: 编码器零位信息
+    Parse Encoder.GetZeroValue response.
+    :param payload: response payload
+    :return: encoder zero value info
     """
     if len(payload) < 4:
         if len(payload) >= 1 and payload[0] != 0x00:
             return EncoderZeroValue(status_code=payload[0], channel_index=0, zero_value=0)
-        raise ValueError("Encoder.GetZeroValue 响应长度不足")
+        raise ValueError("Encoder.GetZeroValue response too short")
     status = payload[0]
     channel_index = payload[1]
     zero_value = struct.unpack_from('<H', payload, 2)[0]
@@ -946,9 +946,9 @@ def decode_encoder_zero_value(payload: bytes) -> EncoderZeroValue:
 
 def decode_encoder_set_zero_here(payload: bytes) -> EncoderSetZeroHereResult:
     """
-    解析 Encoder.SetZeroHere 响应。
-    :param payload: 响应载荷
-    :return: 设零结果
+    Parse Encoder.SetZeroHere response.
+    :param payload: response payload
+    :return: zero set result
     """
     if len(payload) < 4:
         if len(payload) >= 1 and payload[0] != 0x00:
@@ -958,13 +958,13 @@ def decode_encoder_set_zero_here(payload: bytes) -> EncoderSetZeroHereResult:
                 zero_offset=0,
                 angle_raw=None,
             )
-        raise ValueError("Encoder.SetZeroHere 响应长度不足")
+        raise ValueError("Encoder.SetZeroHere response too short")
     status = payload[0]
     channel_index = payload[1]
     zero_offset = struct.unpack_from('<H', payload, 2)[0]
-    # 兼容两种固件返回：
-    # - 当前主线：4 字节（status, ch, zero_offset）
-    # - 历史版本：6 字节（额外带 angle_raw）
+    # Compatible with two firmware return formats:
+    # - Current mainline: 4 bytes (status, ch, zero_offset)
+    # - Legacy: 6 bytes (extra angle_raw)
     angle_raw = struct.unpack_from('<H', payload, 4)[0] if len(payload) >= 6 else None
     return EncoderSetZeroHereResult(
         status_code=status,
@@ -976,14 +976,14 @@ def decode_encoder_set_zero_here(payload: bytes) -> EncoderSetZeroHereResult:
 
 def decode_encoder_set_zero_value(payload: bytes) -> EncoderSetZeroValueResult:
     """
-    解析 Encoder.SetZeroValue 响应。
-    :param payload: 响应载荷
-    :return: 设零值结果
+    Parse Encoder.SetZeroValue response.
+    :param payload: response payload
+    :return: zero value set result
     """
     if len(payload) < 4:
         if len(payload) >= 1 and payload[0] != 0x00:
             return EncoderSetZeroValueResult(status_code=payload[0], channel_index=0)
-        raise ValueError("Encoder.SetZeroValue 响应长度不足")
+        raise ValueError("Encoder.SetZeroValue response too short")
     status = payload[0]
     channel_index = payload[1]
     return EncoderSetZeroValueResult(status_code=status, channel_index=channel_index)
@@ -991,14 +991,14 @@ def decode_encoder_set_zero_value(payload: bytes) -> EncoderSetZeroValueResult:
 
 def decode_imu_info(payload: bytes) -> ImuInfo:
     """
-    解析 Imu.GetInfo 响应。
-    :param payload: 响应载荷
-    :return: IMU 信息
+    Parse Imu.GetInfo response.
+    :param payload: response payload
+    :return: IMU info
     """
     if len(payload) < 6:
         if len(payload) >= 1 and payload[0] != 0x00:
             return ImuInfo(status_code=payload[0], imu_index=0, version=0)
-        raise ValueError("Imu.GetInfo 响应长度不足")
+        raise ValueError("Imu.GetInfo response too short")
     status = payload[0]
     imu_index = payload[1]
     version = struct.unpack_from('<I', payload, 2)[0]
@@ -1007,14 +1007,14 @@ def decode_imu_info(payload: bytes) -> ImuInfo:
 
 def decode_imu_info_list(payload: bytes) -> ImuInfoList:
     """
-    解析 Imu.GetInfoList 响应。
-    :param payload: 响应载荷
-    :return: IMU 列表
+    Parse Imu.GetInfoList response.
+    :param payload: response payload
+    :return: IMU list
     """
     if len(payload) < 4:
         if len(payload) >= 1 and payload[0] != 0x00:
             return ImuInfoList(status_code=payload[0], entries=[])
-        raise ValueError("Imu.GetInfoList 响应长度不足")
+        raise ValueError("Imu.GetInfoList response too short")
     status = payload[0]
     count = payload[1]
     entries: List[ImuInfoEntry] = []
@@ -1031,9 +1031,9 @@ def decode_imu_info_list(payload: bytes) -> ImuInfoList:
 
 def decode_imu_mag_calibrate(payload: bytes) -> ImuMagCalibrateResult:
     """
-    解析 Imu.MagCalibrate 响应。
-    :param payload: 响应载荷
-    :return: 磁力计校准结果
+    Parse Imu.MagCalibrate response.
+    :param payload: response payload
+    :return: magnetometer calibration result
     """
     if len(payload) < 6:
         if len(payload) >= 1 and payload[0] != 0x00:
@@ -1044,7 +1044,7 @@ def decode_imu_mag_calibrate(payload: bytes) -> ImuMagCalibrateResult:
                 state=0,
                 error_code=0,
             )
-        raise ValueError("Imu.MagCalibrate 响应长度不足")
+        raise ValueError("Imu.MagCalibrate response too short")
     status = payload[0]
     action_echo = payload[1]
     imu_index = payload[2]
@@ -1061,9 +1061,9 @@ def decode_imu_mag_calibrate(payload: bytes) -> ImuMagCalibrateResult:
 
 def decode_imu_output_enable(payload: bytes) -> ImuOutputEnableResult:
     """
-    解析 Imu.SetOutputEnable / Imu.GetOutputEnable 响应。
-    :param payload: 响应载荷
-    :return: IMU 输出开关结果
+    Parse Imu.SetOutputEnable / Imu.GetOutputEnable response.
+    :param payload: response payload
+    :return: IMU output enable result
     """
     if len(payload) < 6:
         if len(payload) >= 1 and payload[0] != 0x00:
@@ -1074,7 +1074,7 @@ def decode_imu_output_enable(payload: bytes) -> ImuOutputEnableResult:
                 capability_mask=0,
                 error_code=0,
             )
-        raise ValueError("Imu.OutputEnable 响应长度不足")
+        raise ValueError("Imu.OutputEnable response too short")
     status, enable, persisted, capability_mask, error_code, reserved = struct.unpack_from('<6B', payload, 0)
     return ImuOutputEnableResult(
         status_code=status,
@@ -1088,9 +1088,9 @@ def decode_imu_output_enable(payload: bytes) -> ImuOutputEnableResult:
 
 def decode_wireless_status_info(payload: bytes) -> WirelessStatusInfo:
     """
-    解析 Wireless.GetStatusInfo 响应。
-    :param payload: 响应载荷
-    :return: Wireless 状态信息
+    Parse Wireless.GetStatusInfo response.
+    :param payload: response payload
+    :return: Wireless status info
     """
     fixed_len = 12
     if len(payload) < fixed_len:
@@ -1105,7 +1105,7 @@ def decode_wireless_status_info(payload: bytes) -> WirelessStatusInfo:
                 passthrough_enabled=0,
                 push_freq_option=0,
             )
-        raise ValueError("Wireless.GetStatusInfo 响应长度不足")
+        raise ValueError("Wireless.GetStatusInfo response too short")
 
     (
         status,
@@ -1120,7 +1120,7 @@ def decode_wireless_status_info(payload: bytes) -> WirelessStatusInfo:
 
     remaining = payload[fixed_len:]
     if remaining and (len(remaining) % 2 != 0):
-        raise ValueError("Wireless.GetStatusInfo 名称字段长度非法")
+        raise ValueError("Wireless.GetStatusInfo invalid name field length")
 
     name_field_len = len(remaining) // 2
     local_name = ""
@@ -1145,34 +1145,34 @@ def decode_wireless_status_info(payload: bytes) -> WirelessStatusInfo:
 
 def decode_wireless_command_result(payload: bytes, command_name: str = "Wireless") -> WirelessCommandResult:
     """
-    解析 Wireless 动作/设置类命令响应。
-    :param payload: 响应载荷
-    :param command_name: 命令名称，仅用于报错提示
-    :return: 通用状态响应
+    Parse Wireless action/set command response.
+    :param payload: response payload
+    :param command_name: command name, used for error messages
+    :return: generic status response
     """
     if len(payload) < 1:
-        raise ValueError(f"{command_name} 响应长度不足")
+        raise ValueError(f"{command_name} response too short")
     return WirelessCommandResult(status_code=payload[0])
 
 
 
 
 # -----------------------------
-# 串口客户端 API
+# Serial client API
 # -----------------------------
 
 
 class QnTPTimeoutError(RuntimeError):
-    """QnTP 请求超时异常。"""
+    """QnTP request timeout error."""
     pass
 
 
 class _PendingRequest:
     def __init__(self, msg_class: int, msg_id: int):
         """
-        待响应请求占位。
-        :param msg_class: 功能域
-        :param msg_id: 消息 ID
+        Pending request placeholder.
+        :param msg_class: functional domain
+        :param msg_id: message ID
         """
         self.event = threading.Event()
         self.response: Optional[QnTPFrame] = None
@@ -1181,7 +1181,7 @@ class _PendingRequest:
 
 
 class QnbotClient:
-    """Qnbot 串口高层 SDK。"""
+    """Qnbot serial high-level SDK."""
 
     def __init__(
         self,
@@ -1195,18 +1195,18 @@ class QnbotClient:
         on_error: Optional[Callable[[Exception], None]] = None,
     ):
         """
-        初始化客户端。
-        :param port: 串口路径
-        :param baudrate: 波特率
-        :param read_chunk_size: 单次读取字节数
-        :param read_timeout: 读取超时（秒）
-        :param protocol_mode: 解析模式("auto"|"legacy"|"qntp")
-        :param max_qntp_payload: 允许的 QnTP 最大载荷长度
-        :param dispatch_queue_size: 回调分发队列容量（防止回调阻塞接收线程）
-        :param on_error: 串口打开失败回调
+        Initialize client.
+        :param port: serial port path
+        :param baudrate: baud rate
+        :param read_chunk_size: bytes per read
+        :param read_timeout: read timeout (seconds)
+        :param protocol_mode: parsing mode ("auto"|"legacy"|"qntp")
+        :param max_qntp_payload: max allowed QnTP payload length
+        :param dispatch_queue_size: callback dispatch queue capacity (prevents blocking)
+        :param on_error: serial open failure callback
         """
         if serial is None:
-            raise RuntimeError("需要 pyserial。请执行 `pip install pyserial` 安装。")
+            raise RuntimeError("pyserial required. Run `pip install pyserial` to install.")
         self.port = port
         self.baudrate = baudrate
         self.read_chunk_size = read_chunk_size
@@ -1239,12 +1239,12 @@ class QnbotClient:
         self._qntp_callbacks: List[Callable[[QnTPFrame], None]] = []
         self._notify_callbacks: List[Callable[[QnTPFrame], None]] = []
 
-    # ---- 生命周期 ----
+    # ---- Lifecycle ----
 
     def start(self) -> bool:
         """
-        打开串口并启动接收线程。
-        :return: 是否成功启动
+        Open serial port and start receive thread.
+        :return: True if started successfully
         """
         if self._running:
             return True
@@ -1270,7 +1270,7 @@ class QnbotClient:
 
     def stop(self) -> None:
         """
-        停止接收线程并关闭串口。
+        Stop receive thread and close serial port.
         :return: None
         """
         self._running = False
@@ -1287,7 +1287,7 @@ class QnbotClient:
 
     def __enter__(self) -> "QnbotClient":
         """
-        上下文管理进入。
+        Context manager enter.
         :return: self
         """
         self.start()
@@ -1295,62 +1295,62 @@ class QnbotClient:
 
     def __exit__(self, exc_type, exc, tb) -> None:
         """
-        上下文管理退出。
-        :param exc_type: 异常类型
-        :param exc: 异常对象
-        :param tb: Traceback
+        Context manager exit.
+        :param exc_type: exception type
+        :param exc: exception value
+        :param tb: traceback
         :return: None
         """
         self.stop()
 
-    # ---- 回调 ----
+    # ---- Callbacks ----
 
     def register_telemetry_callback(self, cb: Callable[[TelemetrySnapshot], None]) -> None:
         """
-        注册遥测回调。
-        :param cb: 回调函数
+        Register telemetry callback.
+        :param cb: callback function
         :return: None
         """
         self._telemetry_callbacks.append(cb)
 
     def unregister_telemetry_callback(self, cb: Callable[[TelemetrySnapshot], None]) -> None:
         """
-        取消遥测回调。
-        :param cb: 回调函数
+        Unregister telemetry callback.
+        :param cb: callback function
         :return: None
         """
         if cb in self._telemetry_callbacks:
             self._telemetry_callbacks.remove(cb)
 
-    # 旧风格别名（便于迁移）
+    # Legacy alias (for migration)
     def register_callback(self, cb: Callable[[TelemetrySnapshot], None]) -> None:
         """
-        旧版接口别名：注册遥测回调。
-        :param cb: 回调函数
+        Legacy interface alias: register telemetry callback.
+        :param cb: callback function
         :return: None
         """
         self.register_telemetry_callback(cb)
 
     def unregister_callback(self, cb: Callable[[TelemetrySnapshot], None]) -> None:
         """
-        旧版接口别名：取消遥测回调。
-        :param cb: 回调函数
+        Legacy interface alias: unregister telemetry callback.
+        :param cb: callback function
         :return: None
         """
         self.unregister_telemetry_callback(cb)
 
     def register_qntp_callback(self, cb: Callable[[QnTPFrame], None]) -> None:
         """
-        注册 QnTP 原始帧回调。
-        :param cb: 回调函数
+        Register QnTP raw frame callback.
+        :param cb: callback function
         :return: None
         """
         self._qntp_callbacks.append(cb)
 
     def unregister_qntp_callback(self, cb: Callable[[QnTPFrame], None]) -> None:
         """
-        取消 QnTP 原始帧回调。
-        :param cb: 回调函数
+        Unregister QnTP raw frame callback.
+        :param cb: callback function
         :return: None
         """
         if cb in self._qntp_callbacks:
@@ -1358,41 +1358,41 @@ class QnbotClient:
 
     def register_notify_callback(self, cb: Callable[[QnTPFrame], None]) -> None:
         """
-        注册通知回调（原始 QnTP Notify 帧）。
-        :param cb: 回调函数
+        Register notify callback (raw QnTP Notify frames).
+        :param cb: callback function
         :return: None
         """
         self._notify_callbacks.append(cb)
 
     def unregister_notify_callback(self, cb: Callable[[QnTPFrame], None]) -> None:
         """
-        取消通知回调。
-        :param cb: 回调函数
+        Unregister notify callback.
+        :param cb: callback function
         :return: None
         """
         if cb in self._notify_callbacks:
             self._notify_callbacks.remove(cb)
 
-    # ---- 数据接口 ----
+    # ---- Data interface ----
 
     def get_latest_telemetry(self) -> Optional[TelemetrySnapshot]:
         """
-        获取最新遥测数据。
-        :return: 遥测快照或 None
+        Get latest telemetry data.
+        :return: telemetry snapshot or None
         """
         return self._latest_telemetry
 
     def get_latest_data(self) -> Optional[TelemetrySnapshot]:
         """
-        旧版接口别名：获取最新遥测数据。
-        :return: 遥测快照或 None
+        Legacy interface alias: get latest telemetry data.
+        :return: telemetry snapshot or None
         """
         return self._latest_telemetry
 
     def get_stats(self) -> Dict[str, Dict[str, int]]:
         """
-        获取统计信息（字节流与解析统计）。
-        :return: 统计字典
+        Get statistics (byte stream and parser stats).
+        :return: stats dictionary
         """
         return {
             "bytes_read": {"total": self._bytes_read},
@@ -1403,52 +1403,52 @@ class QnbotClient:
             },
         }
 
-    # ---- QnTP 高层请求 ----
+    # ---- QnTP high-level requests ----
 
     def get_system_version(self, timeout: float = 2.0) -> SystemVersionInfo:
         """
-        获取系统版本信息。
-        :param timeout: 超时（秒）
-        :return: 系统版本信息
+        Get system version info.
+        :param timeout: timeout (seconds)
+        :return: system version info
         """
         frame = self._request(MSGCLASS_SYSTEM, MSGID_SYSTEM_GET_VERSION, b"", timeout)
         return decode_system_version(frame.payload)
 
     def get_system_capabilities(self, timeout: float = 2.0) -> SystemCapabilities:
         """
-        获取系统能力位图。
-        :param timeout: 超时（秒）
-        :return: 系统能力信息
+        Get system capabilities bitmap.
+        :param timeout: timeout (seconds)
+        :return: system capabilities info
         """
         frame = self._request(MSGCLASS_SYSTEM, MSGID_SYSTEM_GET_CAPS, b"", timeout)
         return decode_system_caps(frame.payload)
 
     def get_system_status(self, timeout: float = 2.0) -> SystemStatusInfo:
         """
-        获取系统状态信息（电池/无线/SN/设备名）。
-        :param timeout: 超时（秒）
-        :return: 系统状态信息
+        Get system status info (battery/wireless/SN/device name).
+        :param timeout: timeout (seconds)
+        :return: system status info
         """
         frame = self._request(MSGCLASS_SYSTEM, MSGID_SYSTEM_STATUS, b"", timeout)
         return decode_system_status(frame.payload)
 
     def enter_system_dfu(self, timeout: float = 2.0) -> int:
         """
-        请求设备进入系统 DFU（Bootloader）模式。
-        :param timeout: 超时（秒）
-        :return: status_code（0 表示 OK）
+        Request device to enter system DFU (Bootloader) mode.
+        :param timeout: timeout (seconds)
+        :return: status_code (0 means OK)
         """
         frame = self._request(MSGCLASS_SYSTEM, MSGID_SYSTEM_ENTER_DFU, b"", timeout)
         if len(frame.payload) < 1:
-            raise ValueError("System.EnterDfu 响应长度不足")
+            raise ValueError("System.EnterDfu response too short")
         return frame.payload[0]
 
     def get_encoder_info(self, channel_index: int, timeout: float = 2.0) -> EncoderInfo:
         """
-        获取单个编码器信息。
-        :param channel_index: 编码器通道号
-        :param timeout: 超时（秒）
-        :return: 编码器信息
+        Get single encoder info.
+        :param channel_index: encoder channel index
+        :param timeout: timeout (seconds)
+        :return: encoder info
         """
         payload = bytes([channel_index & 0xFF, 0])
         frame = self._request(MSGCLASS_ENCODER, MSGID_ENCODER_GET_INFO, payload, timeout)
@@ -1456,9 +1456,9 @@ class QnbotClient:
 
     def get_encoder_info_list(self, timeout: float = 2.0) -> EncoderInfoList:
         """
-        获取编码器列表。
-        :param timeout: 超时（秒）
-        :return: 编码器列表
+        Get encoder list.
+        :param timeout: timeout (seconds)
+        :return: encoder info list
         """
         payload = bytes([0, 0])
         frame = self._request(MSGCLASS_ENCODER, MSGID_ENCODER_GET_INFO_LIST, payload, timeout)
@@ -1466,10 +1466,10 @@ class QnbotClient:
 
     def get_encoder_zero_value(self, channel_index: int, timeout: float = 2.0) -> EncoderZeroValue:
         """
-        获取编码器零位。
-        :param channel_index: 编码器通道号
-        :param timeout: 超时（秒）
-        :return: 零位信息
+        Get encoder zero value.
+        :param channel_index: encoder channel index
+        :param timeout: timeout (seconds)
+        :return: zero value info
         """
         payload = bytes([channel_index & 0xFF])
         frame = self._request(MSGCLASS_ENCODER, MSGID_ENCODER_GET_ZERO, payload, timeout)
@@ -1477,10 +1477,10 @@ class QnbotClient:
 
     def set_encoder_zero_here(self, channel_index: int, timeout: float = 2.0) -> EncoderSetZeroHereResult:
         """
-        当前位置设为编码器零位。
-        :param channel_index: 编码器通道号
-        :param timeout: 超时（秒）
-        :return: 设零结果
+        Set current position as encoder zero.
+        :param channel_index: encoder channel index
+        :param timeout: timeout (seconds)
+        :return: zero set result
         """
         payload = bytes([channel_index & 0xFF, 0])
         frame = self._request(MSGCLASS_ENCODER, MSGID_ENCODER_SET_ZERO_HERE, payload, timeout)
@@ -1488,23 +1488,23 @@ class QnbotClient:
 
     def set_encoder_zero_value(self, channel_index: int, zero_value: int, timeout: float = 2.0) -> EncoderSetZeroValueResult:
         """
-        设置编码器零位值。
-        :param channel_index: 编码器通道号
-        :param zero_value: 零位值
-        :param timeout: 超时（秒）
-        :return: 设零结果
+        Set encoder zero value.
+        :param channel_index: encoder channel index
+        :param zero_value: zero value
+        :param timeout: timeout (seconds)
+        :return: zero set result
         """
-        # 当前固件请求解析按高字节在前读取 zero_value（payload[2]<<8 | payload[3]）。
+        # Current firmware parses zero_value as big-endian (payload[2]<<8 | payload[3]).
         payload = bytes([channel_index & 0xFF, 0]) + struct.pack('>H', zero_value & 0xFFFF)
         frame = self._request(MSGCLASS_ENCODER, MSGID_ENCODER_SET_ZERO_VALUE, payload, timeout)
         return decode_encoder_set_zero_value(frame.payload)
 
     def get_imu_info(self, imu_index: int, timeout: float = 2.0) -> ImuInfo:
         """
-        获取单个 IMU 信息。
-        :param imu_index: IMU 索引
-        :param timeout: 超时（秒）
-        :return: IMU 信息
+        Get single IMU info.
+        :param imu_index: IMU index
+        :param timeout: timeout (seconds)
+        :return: IMU info
         """
         payload = bytes([imu_index & 0xFF, 0])
         frame = self._request(MSGCLASS_IMU, MSGID_IMU_GET_INFO, payload, timeout)
@@ -1512,9 +1512,9 @@ class QnbotClient:
 
     def get_imu_info_list(self, timeout: float = 2.0) -> ImuInfoList:
         """
-        获取 IMU 列表。
-        :param timeout: 超时（秒）
-        :return: IMU 列表
+        Get IMU list.
+        :param timeout: timeout (seconds)
+        :return: IMU list
         """
         payload = bytes([0, 0])
         frame = self._request(MSGCLASS_IMU, MSGID_IMU_GET_INFO_LIST, payload, timeout)
@@ -1522,11 +1522,11 @@ class QnbotClient:
 
     def imu_mag_calibrate(self, imu_index: int, action: int, timeout: float = 2.0) -> ImuMagCalibrateResult:
         """
-        IMU 磁力计校准控制。
-        :param imu_index: IMU 索引
-        :param action: 0x01=开始，0x02=结束
-        :param timeout: 超时（秒）
-        :return: 校准结果
+        IMU magnetometer calibration control.
+        :param imu_index: IMU index
+        :param action: 0x01=start, 0x02=finish
+        :param timeout: timeout (seconds)
+        :return: calibration result
         """
         payload = bytes([action & 0xFF, imu_index & 0xFF, 0, 0])
         frame = self._request(MSGCLASS_IMU, MSGID_IMU_MAG_CALIBRATE, payload, timeout)
@@ -1539,11 +1539,11 @@ class QnbotClient:
         timeout: float = 2.0,
     ) -> ImuOutputEnableResult:
         """
-        设置全局 IMU 运行时输出总开关。
-        :param enable: 是否开启输出（0/1 或 bool）
-        :param persist: 是否写入 Flash 持久化（默认 True）
-        :param timeout: 超时（秒）
-        :return: 输出开关结果
+        Set global IMU runtime output master switch.
+        :param enable: enable output (0/1 or bool)
+        :param persist: persist to Flash (default True)
+        :param timeout: timeout (seconds)
+        :return: output enable result
         """
         payload = bytes([1 if bool(enable) else 0, 1 if bool(persist) else 0, 0, 0])
         frame = self._request(MSGCLASS_IMU, MSGID_IMU_SET_OUTPUT_ENABLE, payload, timeout)
@@ -1551,18 +1551,18 @@ class QnbotClient:
 
     def get_imu_output_enable(self, timeout: float = 2.0) -> ImuOutputEnableResult:
         """
-        读取全局 IMU 运行时输出总开关。
-        :param timeout: 超时（秒）
-        :return: 输出开关结果
+        Get global IMU runtime output master switch.
+        :param timeout: timeout (seconds)
+        :return: output enable result
         """
         frame = self._request(MSGCLASS_IMU, MSGID_IMU_GET_OUTPUT_ENABLE, b"", timeout)
         return decode_imu_output_enable(frame.payload)
 
     def get_wireless_status_info(self, timeout: float = 2.0) -> WirelessStatusInfo:
         """
-        获取 Wireless 链路/配对状态。
-        :param timeout: 超时（秒）
-        :return: Wireless 状态信息
+        Get Wireless link/pairing status.
+        :param timeout: timeout (seconds)
+        :return: Wireless status info
         """
         frame = self._request(MSGCLASS_WIRELESS, MSGID_WIRELESS_GET_STATUS_INFO, b"", timeout)
         return decode_wireless_status_info(frame.payload)
@@ -1573,82 +1573,82 @@ class QnbotClient:
         role_mode: Optional[int] = None,
     ) -> WirelessCommandResult:
         """
-        启动 Wireless 配对流程。
-        :param timeout: 超时（秒）
-        :param role_mode: 配对角色模式（0=主模式, 1=从模式, 2=直接配对）。为 None 时发送空载荷，沿用固件默认角色。
-        :return: 动作受理结果
+        Start Wireless pairing process.
+        :param timeout: timeout (seconds)
+        :param role_mode: pairing role mode (0=master, 1=slave, 2=direct pair). None sends empty payload, using firmware default.
+        :return: command result
         """
         if role_mode is None:
             payload = b""
         else:
             mode = int(role_mode)
             if mode not in (WIRELESS_ROLE_MASTER, WIRELESS_ROLE_SLAVE, WIRELESS_ROLE_DIRECT_PAIR):
-                raise ValueError("role_mode 仅支持 0(主模式)/1(从模式)/2(直接配对)")
+                raise ValueError("role_mode only supports 0(master)/1(slave)/2(direct pair)")
             payload = bytes([mode & 0xFF, 0, 0, 0])
         frame = self._request(MSGCLASS_WIRELESS, MSGID_WIRELESS_PAIR_START, payload, timeout)
         return decode_wireless_command_result(frame.payload, "Wireless.PairStart")
 
     def wireless_pair_cancel(self, timeout: float = 2.0) -> WirelessCommandResult:
         """
-        取消 Wireless 配对流程。
-        :param timeout: 超时（秒）
-        :return: 动作受理结果
+        Cancel Wireless pairing process.
+        :param timeout: timeout (seconds)
+        :return: command result
         """
         frame = self._request(MSGCLASS_WIRELESS, MSGID_WIRELESS_PAIR_CANCEL, b"", timeout)
         return decode_wireless_command_result(frame.payload, "Wireless.PairCancel")
 
     def wireless_reset(self, timeout: float = 2.0) -> WirelessCommandResult:
         """
-        复位 Wireless 模块。
-        :param timeout: 超时（秒）
-        :return: 动作受理结果
+        Reset Wireless module.
+        :param timeout: timeout (seconds)
+        :return: command result
         """
         frame = self._request(MSGCLASS_WIRELESS, MSGID_WIRELESS_RESET, b"", timeout)
         return decode_wireless_command_result(frame.payload, "Wireless.Reset")
 
     def wireless_enter_config(self, timeout: float = 2.0) -> WirelessCommandResult:
         """
-        进入 Wireless 配置态。
-        :param timeout: 超时（秒）
-        :return: 动作受理结果
+        Enter Wireless config mode.
+        :param timeout: timeout (seconds)
+        :return: command result
         """
         frame = self._request(MSGCLASS_WIRELESS, MSGID_WIRELESS_ENTER_CONFIG, b"", timeout)
         return decode_wireless_command_result(frame.payload, "Wireless.EnterConfig")
 
     def wireless_exit_config(self, timeout: float = 2.0) -> WirelessCommandResult:
         """
-        退出 Wireless 配置态。
-        :param timeout: 超时（秒）
-        :return: 动作受理结果
+        Exit Wireless config mode.
+        :param timeout: timeout (seconds)
+        :return: command result
         """
         frame = self._request(MSGCLASS_WIRELESS, MSGID_WIRELESS_EXIT_CONFIG, b"", timeout)
         return decode_wireless_command_result(frame.payload, "Wireless.ExitConfig")
 
     def wireless_set_stream_config(self, passthrough_enabled: Union[int, bool], timeout: float = 2.0) -> WirelessCommandResult:
         """
-        设置 Wireless 透传开关。
-        :param passthrough_enabled: 0/1 或 False/True
-        :param timeout: 超时（秒）
-        :return: 设置结果
+        Set Wireless passthrough switch.
+        :param passthrough_enabled: 0/1 or False/True
+        :param timeout: timeout (seconds)
+        :return: set result
         """
         value = int(passthrough_enabled)
         if value not in (0, 1):
-            raise ValueError("passthrough_enabled 仅支持 0 或 1")
+            raise ValueError("passthrough_enabled only supports 0 or 1")
         payload = bytes([value, 0, 0, 0])
         frame = self._request(MSGCLASS_WIRELESS, MSGID_WIRELESS_SET_STREAM_CONFIG, payload, timeout)
         return decode_wireless_command_result(frame.payload, "Wireless.SetStreamConfig")
 
     def wireless_set_push_freq(self, push_freq_option: int, timeout: float = 2.0) -> WirelessCommandResult:
         """
-        设置 Wireless 推送频率档位。
-        当前固件支持 2/4，对应约 2/4ms。
-        :param push_freq_option: 推送档位
-        :param timeout: 超时（秒）
-        :return: 设置结果
+        Set Wireless push frequency option.
+        Current firmware supports 2/4, corresponding to ~2/4ms.
+        :param push_freq_option: push option
+        :param timeout: timeout (seconds)
+        :return: set result
         """
         option = int(push_freq_option)
         if option not in (2, 4):
-            raise ValueError("push_freq_option 仅支持 2 或 4（对应约 2/4ms）")
+            raise ValueError("push_freq_option only supports 2 or 4 (~2/4ms)")
         payload = bytes([option & 0xFF])
         frame = self._request(MSGCLASS_WIRELESS, MSGID_WIRELESS_SET_PUSH_FREQ, payload, timeout)
         return decode_wireless_command_result(frame.payload, "Wireless.SetPushFreq")
@@ -1660,14 +1660,14 @@ class QnbotClient:
         timeout: float = 2.0,
     ) -> WirelessCommandResult:
         """
-        写入 Wireless 配对结果与对端设备名。
-        :param pair_result: 配对结果（0~5）
-        :param paired_device_name: 对端设备名称
-        :param timeout: 超时（秒）
-        :return: 设置结果
+        Write Wireless pairing result and peer device name.
+        :param pair_result: pairing result (0~5)
+        :param paired_device_name: peer device name
+        :param timeout: timeout (seconds)
+        :return: set result
         """
         if not 0 <= int(pair_result) <= WIRELESS_PAIR_RESULT_ERROR:
-            raise ValueError("pair_result 仅支持 0~5")
+            raise ValueError("pair_result only supports 0~5")
         payload = (
             bytes([pair_result & 0xFF, 0, 0, 0]) +
             _encode_fixed_ascii_string(paired_device_name, WIRELESS_DEVICE_NAME_LEN)
@@ -1682,18 +1682,18 @@ class QnbotClient:
         request_timeout: float = 2.0,
     ) -> WirelessStatusInfo:
         """
-        轮询 Wireless 状态，直到配对流程进入终态。
-        :param timeout: 总等待超时（秒）
-        :param poll_interval: 轮询间隔（秒）
-        :param request_timeout: 单次 QnTP 请求超时（秒）
-        :return: 最终状态
+        Poll Wireless status until pairing reaches a final state.
+        :param timeout: total wait timeout (seconds)
+        :param poll_interval: poll interval (seconds)
+        :param request_timeout: single QnTP request timeout (seconds)
+        :return: final status
         """
         if timeout <= 0:
-            raise ValueError("timeout 必须大于 0")
+            raise ValueError("timeout must be > 0")
         if poll_interval <= 0:
-            raise ValueError("poll_interval 必须大于 0")
+            raise ValueError("poll_interval must be > 0")
         if request_timeout <= 0:
-            raise ValueError("request_timeout 必须大于 0")
+            raise ValueError("request_timeout must be > 0")
 
         deadline = time.time() + timeout
         last_status: Optional[WirelessStatusInfo] = None
@@ -1714,10 +1714,10 @@ class QnbotClient:
 
         if last_status is not None:
             raise QnTPTimeoutError(
-                "等待 Wireless 配对结果超时 "
+                "Wireless pairing wait timeout "
                 f"(busy={last_status.pairing_busy}, step={last_status.pair_step}, result={last_status.pair_result})"
             )
-        raise QnTPTimeoutError("等待 Wireless 配对结果超时")
+        raise QnTPTimeoutError("Wireless pairing wait timeout")
 
     def wireless_pair_start_and_wait(
         self,
@@ -1727,12 +1727,12 @@ class QnbotClient:
         request_timeout: float = 2.0,
     ) -> WirelessPairWaitResult:
         """
-        启动 Wireless 配对并等待终态。
-        :param role_mode: 配对角色模式（0=主模式, 1=从模式, 2=直接配对）
-        :param timeout: 总等待超时（秒）
-        :param poll_interval: 状态轮询间隔（秒）
-        :param request_timeout: 单次 QnTP 请求超时（秒）
-        :return: 配对等待结果
+        Start Wireless pairing and wait for final state.
+        :param role_mode: pairing role mode (0=master, 1=slave, 2=direct pair)
+        :param timeout: total wait timeout (seconds)
+        :param poll_interval: status poll interval (seconds)
+        :param request_timeout: single QnTP request timeout (seconds)
+        :return: pairing wait result
         """
         start_time = time.time()
         accepted = self.wireless_pair_start(timeout=request_timeout, role_mode=role_mode)
@@ -1748,12 +1748,12 @@ class QnbotClient:
             elapsed_s=elapsed_s,
         )
 
-    # ---- 内部实现 ----
+    # ---- Internal implementation ----
 
     def _next_seq(self) -> int:
         """
-        生成下一个序号。
-        :return: 0-255 的序号
+        Generate next sequence number.
+        :return: 0-255 sequence number
         """
         with self._pending_lock:
             seq = self._seq
@@ -1762,16 +1762,16 @@ class QnbotClient:
 
     def _pop_late_response(self, msg_class: int, msg_id: int, within: float) -> Optional[QnTPFrame]:
         """
-        从迟到缓存中提取匹配响应。
-        :param msg_class: 功能域
-        :param msg_id: 消息 ID
-        :param within: 允许的时间窗口（秒）
-        :return: 匹配的响应或 None
+        Extract matching response from late cache.
+        :param msg_class: functional domain
+        :param msg_id: message ID
+        :param within: allowed time window (seconds)
+        :return: matching response or None
         """
-        """从迟到缓存中提取匹配响应（CLI 体验优化）"""
+        """Extract matching response from late cache (CLI experience optimization)."""
         with self._late_lock:
             now = time.time()
-            # 先清理过期
+            # Clean expired entries first
             self._late_responses = [
                 (t, f) for (t, f) in self._late_responses if now - t <= within
             ]
@@ -1783,15 +1783,15 @@ class QnbotClient:
 
     def _request(self, msg_class: int, msg_id: int, payload: bytes, timeout: float) -> QnTPFrame:
         """
-        发送请求并等待响应。
-        :param msg_class: 功能域
-        :param msg_id: 消息 ID
-        :param payload: 请求载荷
-        :param timeout: 超时（秒）
-        :return: 响应帧
+        Send request and wait for response.
+        :param msg_class: functional domain
+        :param msg_id: message ID
+        :param payload: request payload
+        :param timeout: timeout (seconds)
+        :return: response frame
         """
         if not self._serial:
-            raise RuntimeError("串口未启动")
+            raise RuntimeError("serial port not started")
         seq = self._next_seq()
         pending = _PendingRequest(msg_class, msg_id)
         with self._pending_lock:
@@ -1802,13 +1802,13 @@ class QnbotClient:
         if not pending.event.wait(timeout):
             with self._pending_lock:
                 self._pending.pop(seq, None)
-            # 允许短时间内“迟到”的响应被复用
+             # Allow late responses within a short window to be reused
             late = self._pop_late_response(msg_class, msg_id, within=0.8)
             if late is not None:
                 return late
-            raise QnTPTimeoutError(f"等待响应超时（class=0x{msg_class:02X}, id=0x{msg_id:02X}）")
+            raise QnTPTimeoutError(f"Response timeout (class=0x{msg_class:02X}, id=0x{msg_id:02X})")
         if pending.response is None:
-            raise QnTPTimeoutError("响应丢失")
+            raise QnTPTimeoutError("Response lost")
         return pending.response
 
     def _enqueue_event(self, kind: str, payload: Union[TelemetrySnapshot, QnTPFrame]) -> None:
@@ -1819,7 +1819,7 @@ class QnbotClient:
 
     def _dispatch_loop(self) -> None:
         """
-        回调分发线程，避免回调阻塞接收线程。
+        Callback dispatch loop, prevents callbacks from blocking receive thread.
         """
         while self._running or not self._dispatch_queue.empty():
             try:
@@ -1847,12 +1847,12 @@ class QnbotClient:
 
     def _read_loop(self) -> None:
         """
-        串口接收线程主循环。
+        Serial receive thread main loop.
         :return: None
         """
         while self._running and self._serial:
             try:
-                # macOS 上 in_waiting 可能长期为 0，使用短阻塞读兜底
+                # On macOS, in_waiting may be stuck at 0, use short blocking read as fallback
                 to_read = None
                 if hasattr(self._serial, "in_waiting"):
                     try:
@@ -1862,7 +1862,7 @@ class QnbotClient:
                     if waiting > 0:
                         to_read = min(waiting, self.read_chunk_size)
                     else:
-                        # 读固定块，避免每次只读 1 字节导致吞吐过低
+                        # Read fixed chunk to avoid low throughput with 1-byte reads
                         to_read = self.read_chunk_size
                 if to_read is None:
                     to_read = self.read_chunk_size
@@ -1877,14 +1877,14 @@ class QnbotClient:
                         self._enqueue_event("telemetry", item)
                         continue
 
-                    # QnTP 帧
+                    # QnTP frame
                     frame = item
                     self._enqueue_event("qntp", frame)
 
                     if frame.msg_type == QNTP_MSG_RESPONSE:
                         with self._pending_lock:
                             pending = self._pending.pop(frame.seq, None)
-                            # 兼容固件：若 Seq 不匹配，但仅有一个同类请求在等待，尝试匹配
+                            # Firmware compat: if Seq doesn't match but only one pending request of same class/id, try matching
                             if pending is None:
                                 candidates = [
                                     (k, v) for k, v in self._pending.items()
@@ -1899,11 +1899,11 @@ class QnbotClient:
                             pending.response = frame
                             pending.event.set()
                         else:
-                            # 可能已超时但响应晚到，放入短暂缓存
+                            # Probably timed out but response arrived late, put in short-lived cache
                             with self._late_lock:
                                 now = time.time()
                                 self._late_responses.append((now, frame))
-                                # 清理过期缓存
+                                # Clean expired cache entries
                                 self._late_responses = [
                                     (t, f) for (t, f) in self._late_responses if now - t <= 1.0
                                 ]
@@ -1913,7 +1913,7 @@ class QnbotClient:
                         self._enqueue_event("notify", frame)
 
             except Exception:
-                # 避免后台线程硬崩溃
+                # Prevent hard crash in background thread
                 time.sleep(0.01)
 
 

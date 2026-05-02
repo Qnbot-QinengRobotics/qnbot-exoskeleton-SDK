@@ -2,25 +2,25 @@ import time
 
 from remote_manipulator_data_reader import RemoteManipulatorReader
 
-# 创建读取器实例
+# Create reader instance
 reader = RemoteManipulatorReader(port="/dev/tty.usbmodemCMSIS_DAP2", baudrate=2000000)
 
-# 读取数据
-# 启动数据读取
+# Read data
+# Start data reading
 if not reader.start():
-    print("错误：无法启动数据读取器") 
+    print("ERROR: Failed to start data reader") 
     exit()
 
-print("数据读取已启动，按 Ctrl+C 退出...")
+print("Data reader started, press Ctrl+C to exit...")
 
 
 try:
     while True:
         latest_data = reader.get_latest_data()
-        print(f"主动获取的最新数据:\n{latest_data.arm_joint_right_rad}")
+        print(f"Latest fetched data:\n{latest_data.arm_joint_right_rad}")
         time.sleep(0.1)
 except KeyboardInterrupt:
-    print("\n正在停止数据读取...")
-    # 使用完成后停止读取
+    print("\nStopping data reader...")
+    # Stop reading when done
     reader.stop()
 
