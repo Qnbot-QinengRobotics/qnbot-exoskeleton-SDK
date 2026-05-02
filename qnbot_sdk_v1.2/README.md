@@ -231,7 +231,7 @@ with QnbotClient(port="COM5") as client:
 说明：
 
 - `persist=True` 会请求固件写入 Flash，重启后保持全局 IMU 输出总开关。
-- 关闭 IMU 是“上报级开关”，不会停止 UART/WIT 初始化或底层接收。
+- 关闭 IMU 是"上报级开关"，不会停止 UART/WIT 初始化或底层接收。
 - 关闭后旧协议实时流 payload 缩短为 48 字节基础数据；打开后按编译能力恢复 IMU 数据长度；`imu.list` 不再列出 IMU。
 
 ## 6. Wireless 配对与配置

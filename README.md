@@ -7,8 +7,9 @@ Python SDK and CLI tools for communicating with Qnbot exoskeleton devices over s
 - `qnbot_sdk_v1.2/qnbot_sdk.py`: SDK core library
 - `qnbot_sdk_v1.2/qnbot_cli.py`: interactive CLI entry
 - `qnbot_sdk_v1.2/cli_utils.py`: CLI logic and telemetry rendering
-- `qnbot_sdk_v1.2/SDK使用说明.md`: SDK usage guide (Chinese)
+- `qnbot_sdk_v1.2/README.md`: SDK usage guide (Chinese)
 - `tools/remote_manipulator_data_reader.py`: data logging and analysis utility
+- `tools/README.md`: data recording guide (Chinese)
 - `tools/example.py`: minimal reader usage example
 - `tools/encoder_tool.py`: encoder debug utility
 - `tools/handler_tool.py`: handler calibration utility
@@ -51,4 +52,4 @@ help
 
 ## License
 
-Please add an open-source license file (for example `LICENSE`) before publishing.
+MIT License © 2026 Hangzhou Qineng Robot Co., Ltd — see [LICENSE](LICENSE) for details.
